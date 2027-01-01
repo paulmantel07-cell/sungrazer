@@ -20,7 +20,7 @@ header button,header a{flex:none!important}.top{margin:0}a.go{display:grid;place
 #nums div{display:flex;flex-direction:column-reverse}#nums dt{font-weight:500;font-size:15px}#nums dd{margin:0;font-weight:900;font-size:clamp(28px,6vw,46px);line-height:1;font-variant-numeric:tabular-nums}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .days{display:flex;align-items:center;gap:8px}.days b{min-width:120px;text-align:center}.days button{width:44px;padding:0;font-size:22px}.days button:disabled{opacity:.3;cursor:default}
-#time{margin-bottom:34px}
+#time{margin-bottom:34px}.note{background:var(--card);border-radius:18px;padding:16px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.note a{color:var(--ice)}
 .row{display:grid;grid-template-columns:clamp(84px,24vw,170px) 1fr;gap:10px;align-items:center;min-height:34px}
 .row>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .lane{position:relative;height:24px;border-radius:7px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 25%),#ffffff08}
@@ -55,7 +55,8 @@ dialog ul{list-style:none;margin:12px 0;padding:0;max-height:44dvh;overflow:auto
   <p>Du bist angemeldet, aber noch nicht als Admin eingetragen. Das ist deine Admin-UID:</p>
   <code id="uid"></code>
   <button id="ucopy" class="go">UID kopieren</button>
-  <p>Trag sie in den Firestore-Regeln an der Stelle DEINE_ADMIN_UID ein, klicke dort auf „Veröffentlichen“ und lade diese Seite nach etwa einer Minute neu.</p>
+  <p>Noch einfacher: Kopiere die fertigen Regeln, deine UID ist darin schon eingetragen. Füge sie in Firebase ein, klicke auf „Veröffentlichen“ und lade diese Seite nach etwa einer Minute neu.</p>
+  <button class="rules">Fertige Regeln kopieren</button>
   <button class="out">Abmelden</button>
 </div>
 
@@ -64,6 +65,7 @@ dialog ul{list-style:none;margin:12px 0;padding:0;max-height:44dvh;overflow:auto
 <div id="panel" hidden>
   <header><h1>Sungrazer Admin</h1><div class="btns top"><a class="go" href="./">Zum Spiel</a><button class="out">Abmelden</button></div></header>
   <p id="stale" class="err" role="status" hidden></p>
+  <p id="rnote" class="note" hidden>Ranglisten, Crews und Duelle brauchen neue Firestore-Regeln. <button class="rules go">Neue Regeln kopieren</button> <a target="_blank" rel="noopener" class="rlink">In Firebase einfügen und veröffentlichen</a></p>
   <dl id="nums"></dl>
   <section id="time">
     <div class="head"><h2>Wer wann online war</h2><div class="days"><button id="dprev" aria-label="Tag zurück">‹</button><b id="dname"></b><button id="dnext" aria-label="Tag vor">›</button></div></div>
@@ -75,7 +77,10 @@ dialog ul{list-style:none;margin:12px 0;padding:0;max-height:44dvh;overflow:auto
   </section>
 </div>
 
+<section id="crewbox" hidden style="margin-top:34px"><div class="head"><h2>Crews</h2></div><div class="scroll"><table><thead><tr><th>Name</th><th>Code</th><th>Gegründet</th><th></th></tr></thead><tbody id="crows"></tbody></table></div></section>
+
 <dialog id="dlg"><h2 id="dtitle"></h2><p id="dsum" class="none"></p><ul id="dlist"></ul>
+  <div class="btns"><button id="drun">Ranglisten-Einträge löschen</button></div>
   <div class="btns"><button id="ddel">Spieler löschen</button><button id="dclose" class="go">Schließen</button></div></dialog>
 </main>
 <script src="firebase-admin.js"></script>
@@ -116,7 +121,7 @@ dialog ul{list-style:none;margin:12px 0;padding:0;max-height:44dvh;overflow:auto
   }
   function detail() {
     const p = P.find(x => x.id === open); if (!p) { open = null; return $('dlg').close(); }
-    $('dtitle').textContent = p.name; $('dsum').textContent = `${ago(p.last)}, Bestwert ${fmt(p.best)}, insgesamt ${dur(p.secs)}`;
+    $('dtitle').textContent = p.name; $('dsum').textContent = `${ago(p.last)}, Bestwert ${fmt(p.best)}, insgesamt ${dur(p.secs)}` + (p.inv ? `, eingeladen von ${p.inv}` : '');
     $('dlist').innerHTML = p.visits.slice().reverse().map((v, i) => { const d = new Date(v.a); return `<li>${dayName(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime())}, ${hm(v.a)} bis ${!i && isOn(p) ? 'jetzt' : hm(v.b)}<span>${dur((v.b - v.a) / 1000)}</span></li>`; }).join('');
   }
   // Merkt auf diesem Gerät, dass das Spiel den Admin-Knopf zeigen soll. Zugriff gibt das keinen, den regelt Firebase.
@@ -126,7 +131,7 @@ dialog ul{list-style:none;margin:12px 0;padding:0;max-height:44dvh;overflow:auto
   function start(app, auth, db, user) {
     show('msgbox'); $('msg').textContent = 'Lade Spieler …'; $('msgout').hidden = false;
     stop = FB.onSnapshot(FB.collection(db, 'players'), s => {
-      P = s.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, key: String(x.key), name: String(x.name), last: ms(x.last), created: ms(x.created), best: int(x.best), combo: int(x.combo), stars: int(x.stars), games: int(x.games), secs: int(x.secs), visits: (Array.isArray(x.visits) ? x.visits : []).filter(v => v && Number.isFinite(v.a) && Number.isFinite(v.b) && v.b >= v.a) }; });
+      P = s.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, key: String(x.key), name: String(x.name), inv: x.inv ? String(x.inv) : '', last: ms(x.last), created: ms(x.created), best: int(x.best), combo: int(x.combo), stars: int(x.stars), games: int(x.games), secs: int(x.secs), visits: (Array.isArray(x.visits) ? x.visits : []).filter(v => v && Number.isFinite(v.a) && Number.isFinite(v.b) && v.b >= v.a) }; });
       $('stale').hidden = !s.metadata.fromCache; $('stale').textContent = 'Keine Verbindung. Du siehst den letzten bekannten Stand.';
       if (s.metadata.fromCache && !P.length) return;
       if ($('panel').hidden) flag(true);
@@ -136,10 +141,25 @@ dialog ul{list-style:none;margin:12px 0;padding:0;max-height:44dvh;overflow:auto
       if (e.code === 'permission-denied') { $('uid').textContent = user.uid; show('noadmin'); }
       else { show('msgbox'); $('msg').textContent = e.code === 'not-found' || e.code === 'failed-precondition' ? 'Die Firestore-Datenbank wurde nicht gefunden. Hast du sie in Firebase schon angelegt?' : e.code === 'resource-exhausted' ? 'Das kostenlose Tageslimit von Firebase ist erreicht. Morgen geht es weiter.' : 'Keine Verbindung zu Firebase (' + (e.code || 'unbekannt') + '). Lade die Seite neu.'; }
     });
+    // Einträge eines Spielers in Weltrangliste und allen Tagesläufen
+    const runsOf = p => { const day = t => Math.floor((t + 36e5) / 864e5), now = day(Date.now()), l = [['boards', 's1', 'entries', p.id]]; for (let k = Math.max(now - 400, day(p.created) - 1); k <= now; k++) l.push(['boards', 'd' + k, 'entries', p.id]); return l; };
+    const wipe = async l => { const w = FB.writeBatch(db); l.forEach(x => w.delete(FB.doc(db, ...x))); await w.commit(); };
+    let crews = [];
+    const stopCrews = FB.onSnapshot(FB.collection(db, 'crews'), s => {
+      $('rnote').hidden = true; crews = s.docs.map(d => ({ id: d.id, name: String(d.data().name), at: ms(d.data().at) })).sort((a, b) => b.at - a.at); $('crewbox').hidden = !crews.length;
+      $('crows').innerHTML = crews.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.id)}</td><td>${new Date(c.at).toLocaleDateString('de-DE')}</td><td><button data-id="${esc(c.id)}">Löschen</button></td></tr>`).join('');
+    }, e => { if (e.code === 'permission-denied') $('rnote').hidden = false; });
+    const stopPlayers = stop; stop = () => { stopPlayers(); stopCrews(); };
+    $('crows').onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.textContent !== 'Wirklich?') { b.textContent = 'Wirklich?'; b.className = 'bad'; return; } await wipe([['crews', b.dataset.id]]).catch(() => { b.textContent = 'Fehler'; }); };
+    $('drun').onclick = async () => { const p = P.find(x => x.id === open); if (!p) return; try { await wipe(runsOf(p)); $('dsum').textContent = 'Einträge in Weltrangliste und Tagesläufen gelöscht.'; } catch { $('dsum').textContent = 'Löschen hat nicht geklappt. Sind die neuen Regeln schon veröffentlicht?'; } };
+    document.querySelectorAll('.rules').forEach(b => { b.onclick = async () => {
+      try { const t = (await (await fetch('firestore-regeln.txt', { cache: 'no-store' })).text()).replace('DEINE_ADMIN_UID', user.uid); await navigator.clipboard.writeText(t); b.textContent = 'Kopiert!'; } catch { b.textContent = 'Kopieren ging nicht'; }
+    }; });
+    document.querySelectorAll('.rlink').forEach(a => { a.href = `https://console.firebase.google.com/project/${C.firebase.projectId}/firestore/rules`; });
     $('ddel').onclick = async () => {
       if (!sure) { sure = true; $('ddel').textContent = 'Wirklich löschen'; $('ddel').className = 'bad'; return; }
       const p = P.find(x => x.id === open); if (!p) return;
-      try { const w = FB.writeBatch(db); w.delete(FB.doc(db, 'players', p.id)); w.delete(FB.doc(db, 'names', p.key)); await w.commit(); $('dlg').close(); }
+      try { await wipe([...runsOf(p), ...crews.map(c => ['crews', c.id, 'members', p.id])]).catch(() => {}); await wipe([['players', p.id], ['names', p.key]]); $('dlg').close(); }
       catch { $('dsum').textContent = 'Löschen hat nicht geklappt. Versuch es noch einmal.'; }
     };
   }

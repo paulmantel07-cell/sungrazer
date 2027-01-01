@@ -11,4 +11,10 @@ Ein-Knopf-Arcade-Spiel als Web-App. Gehostet über GitHub Pages, Anmeldung und E
 | `firestore-regeln.txt` | Zugriffsregeln, gehören in die Firebase-Konsole (Firestore, Regeln) |
 | `datenschutz.html` | Datenschutz-Seite mit Löschknopf für Spieler |
 | `firebase-spiel.js`, `firebase-admin.js` | Firebase-Bibliothek 13.5.1, nicht ändern |
-| `sw.js`, `manifest.webmanifest`, `icon-*.png`, `rubik.woff2` | Installation als App, Symbol, Schrift |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png`, `rubik.woff2`, `righteous.woff2`, `vorschau.jpg` | Installation als App, Symbol, Schrift |
+| `kosmetik.js` | Kometen, Schweife, Sterne, Preise und die Bilder der Gadgets |
+| `social.js` | Tageslauf, Duelle, Ranglisten, Crews und Einladungen |
+
+## Wie die Ranglisten gegen falsche Punktzahlen geschützt sind
+
+Jeder Lauf speichert seinen Startwert und wann gedrückt wurde. Wer eine Liste öffnet, spielt die Läufe unsichtbar nach und zeigt nur Einträge, deren Punktzahl stimmt. Wird am Spielablauf etwas geändert, muss `SIM` in `index.html` erhöht werden. Die Weltrangliste beginnt dann neu.

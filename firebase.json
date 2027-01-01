@@ -1,0 +1,15 @@
+{
+  "hosting": {
+    "site": "sungrazer-game",
+    "public": "seite",
+    "ignore": ["**/.*"],
+    "headers": [
+      { "source": "**", "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ] },
+      { "source": "**/*.@(woff2|png|jpg)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
+      { "source": "/umzug.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+    ]
+  }
+}

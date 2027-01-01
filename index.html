@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="description" content="Halten zieht dich zur Sonne, Loslassen treibt dich weg. Wie nah traust du dich ran?">
 <meta name="theme-color" content="#1d0b15">
-<meta property="og:image" content="https://paulmantel07-cell.github.io/sungrazer/vorschau.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://sungrazer-game.web.app/vorschau.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Sungrazer"><meta property="og:description" content="Wie nah traust du dich an die Sonne?">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script src="config.js"></script>
@@ -1630,6 +1630,7 @@ $('pform').onsubmit = async e => {
   $('ppwok').disabled = true; const bad = online ? await (changing ? online.changePassword(pw) : online.setPassword(pw)) : 'Keine Verbindung zum Server.'; $('ppwok').disabled = false;
   if (bad) return netMsg(bad);
   $('ppw').value = ''; changing = false; hidePw(); drawNet(); netMsg('Gespeichert. Merk dir das Passwort gut, es lässt sich nicht per E-Mail zurücksetzen.');
+  if (typeof moveOn === 'function') moveOn(); // Umzug auf die neue Adresse, siehe umzug.js
 };
 $('pchange').onclick = () => { changing = true; $('pnetmsg').hidden = true; drawNet(); $('ppw').focus(); };
 const hidePw = () => document.querySelectorAll('[data-see]').forEach(b => { $(b.dataset.see).type = 'password'; b.textContent = 'Anzeigen'; });
@@ -1702,8 +1703,14 @@ g = newGame();
 // Online fragt das Spiel zuerst nach dem Namen. Wer ganz neu ist, bekommt den Tagesbonus erst nach der ersten Runde.
 document.body.classList.toggle('nonet', !NET);
 if (!hadAcct && games > 0) { acct.s.alt = Math.min(games * 8, 2400) + starSum() * 10; saveAcct(); } // Startguthaben für alle, die schon vor dem Shop dabei waren
+const moved = (/^#n=([A-Za-z0-9_-]{3,16})$/.exec(location.hash) || [])[1]; // kommt von der alten Adresse
 takeLink();
-if (NET && !getName()) showGate(); else enterGame();
+if (moved) try { history.replaceState(null, '', location.pathname); } catch { /* egal */ }
+if (NET && !getName()) {
+  showGate('', !!moved);
+  if (moved) { $('gname').value = moved; $('gnote').hidden = false; $('gnote').textContent = 'Willkommen auf der neuen Seite. Gib noch dein Passwort ein, dann geht es weiter.'; }
+} else enterGame();
+if (NET && location.hostname.endsWith('.github.io')) { const el = document.createElement('script'); el.src = 'umzug.js'; document.body.append(el); }
 if (NET) for (const f of ['firebase-spiel.js', 'online.js']) { const el = document.createElement('script'); el.src = f; el.async = false; document.body.append(el); }
 if (CFG && 'serviceWorker' in navigator && location.protocol === 'https:') {
   const had = navigator.serviceWorker.controller; // war schon eine Fassung da, lädt sich das Spiel nach einem Update im Menü selbst neu

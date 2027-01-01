@@ -13,6 +13,6 @@ window.SUNGRAZER = {
   },
 
   // 2. Wer das Spiel betreibt. Steht auf der Datenschutz-Seite, damit Spieler dich erreichen können.
-  betreiber: "Paul Mantel",
+  betreiber: "Betreiber von Sungrazer",
   kontakt: "paul.mantel07@gmail.com"
 };

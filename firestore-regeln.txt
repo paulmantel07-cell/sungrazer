@@ -1,0 +1,61 @@
+rules_version = '2';
+// Regeln für Sungrazer. Nur für das eigene Firebase-Projekt des Spiels gedacht.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // HIER zwischen die Anführungszeichen deine Admin-UID eintragen (zeigt dir admin.html nach dem Anmelden)
+    function admin() {
+      return request.auth != null && request.auth.uid == 'DEINE_ADMIN_UID';
+    }
+    function signedIn() {
+      return request.auth != null;
+    }
+    function zahl(v, max) {
+      return v is int && v >= 0 && v <= max;
+    }
+    function gueltig(d) {
+      return d.keys().hasOnly(['name', 'key', 'created', 'last', 'best', 'combo', 'games', 'stars', 'secs', 'visits'])
+        && d.keys().hasAll(['name', 'key', 'created', 'last', 'best', 'combo', 'games', 'stars', 'secs', 'visits'])
+        && d.last == request.time
+        && zahl(d.best, 5000000)
+        && zahl(d.combo, 10000)
+        && zahl(d.games, 1000000)
+        && zahl(d.stars, 90)
+        && zahl(d.secs, 100000000)
+        && d.visits is list
+        && d.visits.size() <= 60;
+    }
+
+    // Jeder Name gehört genau einem Spieler
+    match /names/{key} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && !exists(/databases/$(database)/documents/players/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.key == key;
+      allow delete: if admin()
+        || (signedIn() && resource.data.uid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/players/$(request.auth.uid)));
+    }
+
+    // Spieler sehen und ändern nur sich selbst, der Admin sieht und löscht alle
+    match /players/{uid} {
+      allow get: if admin() || (signedIn() && request.auth.uid == uid);
+      allow list: if admin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && gueltig(request.resource.data)
+        && request.resource.data.created == request.time
+        && request.resource.data.name.matches('[A-Za-z0-9_-]{3,16}')
+        && request.resource.data.key == request.resource.data.name.lower()
+        && getAfter(/databases/$(database)/documents/names/$(request.resource.data.key)).data.uid == uid;
+      allow update: if signedIn() && request.auth.uid == uid
+        && gueltig(request.resource.data)
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.key == resource.data.key
+        && request.resource.data.created == resource.data.created
+        && request.resource.data.best >= resource.data.best;
+      allow delete: if admin() || (signedIn() && request.auth.uid == uid);
+    }
+  }
+}

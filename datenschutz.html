@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Datenschutz bei Sungrazer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<script src="config.js"></script>
+<style>
+@font-face{font-family:Rubik;src:url(rubik.woff2) format('woff2');font-weight:300 900}
+*{box-sizing:border-box}body{margin:0;background:#1d0b15;color:#fff1dc;font:16px/1.6 Rubik,system-ui,sans-serif;color-scheme:dark}
+main{max-width:640px;margin:auto;padding:32px 20px 64px}h1{font-weight:900;font-size:36px;line-height:1.05}h2{font-size:20px;margin:28px 0 4px}p,ul{margin:6px 0}a{color:#a8f4ff}
+button{font:700 17px Rubik,sans-serif;min-height:52px;padding:0 20px;border:0;border-radius:16px;background:#ffffff1c;color:inherit;cursor:pointer}button.sure{background:#ff6a4d;color:#2a0813}
+</style></head><body><main>
+<h1>Datenschutz</h1>
+<h2>Wer das Spiel betreibt</h2><p id="who"></p>
+<h2>Was gespeichert wird</h2>
+<ul><li>dein selbst gewählter Nutzername und eine zufällige Kennung</li><li>wann du online warst und wie lange</li><li>Bestwert, beste Combo, Sterne und Zahl deiner Runden</li></ul>
+<p>Auf deinem Gerät liegt außerdem dein Spielstand. Werbung, Tracking und Analyse-Dienste gibt es nicht.</p>
+<h2>Wofür</h2><p>Damit dein Name nur einmal vergeben wird und der Betreiber sieht, ob und wie das Spiel gespielt wird. Andere Spieler sehen deine Daten nicht.</p>
+<h2>Wer die Daten verarbeitet</h2><p>Gespeichert wird bei Google Firebase. Die Webseite selbst liegt bei GitHub Pages. Beide Anbieter verarbeiten beim Aufruf deine IP-Adresse, das kann auch in den USA geschehen.</p>
+<h2>Wie lange</h2><p>Bis du dein Konto löschst oder der Betreiber es entfernt. Du kannst Auskunft über deine Daten verlangen und dich bei einer Datenschutzbehörde beschweren.</p>
+<h2>Alles löschen</h2><p>Entfernt dein Konto vom Server und den Spielstand von diesem Gerät. Das lässt sich nicht rückgängig machen.</p>
+<p><button id="del">Meine Daten löschen</button></p><p id="msg" role="status"></p>
+<p><a href="./">Zurück zum Spiel</a></p>
+</main>
+<script src="firebase-spiel.js"></script>
+<script>
+{
+  const C = window.SUNGRAZER, $ = i => document.getElementById(i);
+  $('who').textContent = C.betreiber || C.kontakt ? [C.betreiber, C.kontakt].filter(Boolean).join(', ') : 'Der Betreiber hat hier noch keine Kontaktdaten eingetragen.';
+  let sure = false;
+  $('del').onclick = async () => {
+    if (!sure) { sure = true; $('del').textContent = 'Wirklich alles löschen'; $('del').className = 'sure'; return; }
+    $('del').disabled = true; $('msg').textContent = 'Wird gelöscht …';
+    try {
+      if (!C.firebase.apiKey.startsWith('DEIN')) {
+        const app = FB.initializeApp(C.firebase), auth = FB.initializeAuth(app, { persistence: [FB.indexedDBLocalPersistence, FB.browserLocalPersistence] }), db = FB.getFirestore(app);
+        await auth.authStateReady(); const u = auth.currentUser;
+        if (u) {
+          const ref = FB.doc(db, 'players', u.uid), d = await FB.getDoc(ref);
+          if (d.exists()) { const w = FB.writeBatch(db); w.delete(ref); w.delete(FB.doc(db, 'names', d.data().key)); await w.commit(); }
+          await u.delete().catch(() => auth.signOut());
+        }
+      }
+      Object.keys(localStorage).filter(k => k.startsWith('sonnengier.')).forEach(k => localStorage.removeItem(k));
+      $('msg').textContent = 'Erledigt. Deine Daten sind gelöscht.'; $('del').hidden = true;
+    } catch (e) { console.warn(e); $('msg').textContent = 'Das hat nicht geklappt. Prüfe dein Internet und versuch es noch einmal.'; $('del').disabled = false; }
+  };
+}
+</script></body></html>

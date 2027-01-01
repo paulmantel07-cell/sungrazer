@@ -303,6 +303,8 @@ h1,h2,.go,#dwear,#again,.txt{font-family:var(--display);font-weight:400}
     </form>
     <p id="phas" hidden>Dein Passwort ist gesetzt. Öffne das Spiel auf dem anderen Gerät, tippe auf „Ich habe schon einen Namen“ und melde dich an. Spielstand, Sterne und Schweife kommen automatisch mit.</p>
     <p id="pnetmsg" role="status" hidden></p>
+    <p id="psync" role="status"></p>
+    <button id="psyncgo">Jetzt abgleichen</button>
     <button id="pchange" hidden>Passwort ändern</button>
     <label class="toggle" id="ppubrow">In Ranglisten erscheinen<input type="checkbox" id="ppub"></label>
     <button id="pswitch">Mit anderem Namen anmelden</button>
@@ -891,7 +893,7 @@ function shareText() {
 }
 const STAR = '<path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/>';
 function showEnd() {
-  if (online) online.changed(!g.L && g.score > g.prev);
+  if (online) online.changed(g.L ? mode === 'won' : g.score > g.prev);
   const won = mode === 'won'; mode = 'end';
   const L = g.L, fails = L ? prog.fails[level] || 0 : 0;
   $('stars').hidden = !won; $('replay').hidden = won;
@@ -1395,13 +1397,19 @@ function drawShop() {
 }
 function pick(i) {
   sel = i; const X = SHELF[tab];
-  if (X.open(i)) { X.wear(i); sfx.spark(6 + Math.abs(i) % 8, true); } else if (!X.cond(i)[3]) sfx.warn();
+  if (X.open(i)) { X.wear(i); dressed(); sfx.spark(6 + Math.abs(i) % 8, true); } else if (!X.cond(i)[3]) sfx.warn();
   drawShop();
 }
 $('buy').onclick = () => {
   audio(); const X = SHELF[tab], price = X.cond(sel)[3]; if (!price || X.open(sel) || coins() < price) return;
-  acct.o.push(X.id(sel)); saveAcct(); X.wear(sel); if (tab === 'C') look.seen.push(sel); saveLook(); sfx.buy(); drawShop(); if (online) online.changed(true);
+  acct.o.push(X.id(sel)); saveAcct(); X.wear(sel); dressed(); if (tab === 'C') look.seen.push(sel); saveLook(); sfx.buy(); drawShop(); if (online) online.changed(true);
 };
+// Angelegtes gilt auf allen Geräten, die jüngste Wahl zählt
+function dressed() { look.at = Date.now(); saveLook(); if (online) online.changed(true); }
+// Ein anderes Gerät hat Neues gebracht: offene Ansicht auffrischen
+function onSync() {
+  if (mode === 'start') { fillStart(); refreshBadge(); } else if (mode === 'shop') drawShop(); else if (mode === 'map') showMap(world); else if (mode === 'profile') drawSync();
+}
 function offerDaily() {
   if (!claimDaily()) return false;
   const d = look.days, first = d - (d - 1) % 7, next = COMETS.filter(k => k[4][2].includes('in Folge') && k[4][1] > look.streak)[0];
@@ -1415,7 +1423,7 @@ function offerDaily() {
   return true;
 }
 function closeDaily(wear) {
-  audio(); if (wear) look.trail = look.days; look.seenT = Math.max(look.seenT, look.days); saveLook(); sfx.record();
+  audio(); if (wear) { look.trail = look.days; dressed(); } else if (online) online.changed(true); look.seenT = Math.max(look.seenT, look.days); saveLook(); sfx.record();
   $('daily').hidden = true; showMenu();
 }
 const FONT = 'Rubik,"Avenir Next","Segoe UI",system-ui,sans-serif';
@@ -1563,14 +1571,16 @@ function mergeSave(code, keep) {
   look.top = Math.max(look.top, num(d.l.top, 5000));
   look.seen = [...new Set([...look.seen, ...(Array.isArray(d.l.seen) ? d.l.seen.map(v => num(v, COMETS.length - 1)) : [])])]; look.seenT = Math.min(look.days, Math.max(look.seenT, num(d.l.seenT, 5000)));
   if (d.a && typeof d.a === 'object') mergeAcct(d.a, num);
-  if (!keep) {
+  const at = Math.min(num(d.l.at, 9e12), Date.now());
+  if (!keep || at > (look.at || 0)) {
+    look.at = Math.max(at, look.at || 0);
     const tr = Math.trunc(+d.l.trail) || 0, sn = num(d.l.sun, SUNS.length - 1), k = num(d.l.comet, COMETS.length - 1);
     look.trail = trailOpen(tr) ? tr : 0; if (sunOpen(sn)) look.sun = sn; if (cometOpen(k)) look.comet = k;
   }
   saveAll(); return true;
 }
 function mergeAcct(a, num) {
-  for (const k of Object.keys(a.s || {}).slice(0, 12)) if (/^[a-z0-9]{1,6}$/.test(k)) acct.s[k] = Math.max(acct.s[k] || 0, num(a.s[k], 1e8));
+  for (const k of Object.keys(a.s || {}).slice(0, 60)) if (/^[a-z0-9]{1,6}$/.test(k)) acct.s[k] = Math.max(acct.s[k] || 0, num(a.s[k], 1e8));
   if (Array.isArray(a.o)) acct.o = [...new Set([...acct.o, ...a.o.filter(id => priceOf(String(id)) > 0)])];
   for (const k of Object.keys(a.crews || {}).slice(0, 20)) if (/^[A-Z2-9]{6}$/.test(k)) acct.crews[k] = Math.max(acct.crews[k] || 0, num(a.crews[k], 999));
   if (Array.isArray(a.duels)) for (const q of a.duels) {
@@ -1593,9 +1603,19 @@ function resetLocal() { // vor dem Wechsel zu einem anderen Konto
 function showProfile() {
   mode = 'profile'; held = false; taps = 0; $('start').hidden = true; $('profile').hidden = false; $('pmsg').hidden = true; $('pcode').value = '';
   $('pname').textContent = getName() || 'Profil'; $('plegal').hidden = !CFG; $('gate').hidden = true;
-  $('pnet').hidden = !NET; $('pmove').open = !NET; $('pnetmsg').hidden = true; $('ppw').value = ''; sure = changing = false; hidePw(); drawNet(); $('ppub').checked = acct.pub.v === 1; $('ppubrow').hidden = !getName();
+  $('pnet').hidden = !NET; $('pmove').open = !NET; $('pnetmsg').hidden = true; $('ppw').value = ''; sure = changing = false; hidePw(); drawNet(); $('ppub').checked = acct.pub.v === 1; $('ppubrow').hidden = !getName(); syncNow();
 }
 let sure = false, taps = 0;
+function drawSync(t) {
+  const s = online ? online.state() : { t: 0, bad: 'net' }; $('psync').hidden = $('psyncgo').hidden = !getName();
+  const d = new Date(s.t), when = s.t ? `Zuletzt abgeglichen: ${d.toDateString() === new Date().toDateString() ? 'heute' : d.toLocaleDateString('de-DE')}, ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr.` : 'Noch nicht abgeglichen.';
+  $('psync').textContent = t || (s.bad === 'rules' ? 'Der Server nimmt den Spielstand nicht an. Die Firestore-Regeln sind nicht aktuell. ' : s.bad ? 'Gerade keine Verbindung zum Server. ' : '') + (t ? '' : when);
+}
+async function syncNow() {
+  if (!online || !getName()) return drawSync();
+  drawSync('Gleiche ab …'); $('psyncgo').disabled = true; await online.syncNow(); $('psyncgo').disabled = false; if (mode === 'profile') { drawNet(); drawSync(); }
+}
+$('psyncgo').onclick = syncNow;
 let changing = false;
 function drawNet() {
   const named = !!getName(), pw = !!(online && online.hasPassword());
@@ -1685,7 +1705,11 @@ if (!hadAcct && games > 0) { acct.s.alt = Math.min(games * 8, 2400) + starSum() 
 takeLink();
 if (NET && !getName()) showGate(); else enterGame();
 if (NET) for (const f of ['firebase-spiel.js', 'online.js']) { const el = document.createElement('script'); el.src = f; el.async = false; document.body.append(el); }
-if (CFG && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (CFG && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  const had = navigator.serviceWorker.controller; // war schon eine Fassung da, lädt sich das Spiel nach einem Update im Menü selbst neu
+  if (had) navigator.serviceWorker.addEventListener('controllerchange', () => { const w = setInterval(() => { if (mode === 'start') { clearInterval(w); location.reload(); } }, 1000); }, { once: true });
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+}
 requestAnimationFrame(frame);
 </script>
 </body>

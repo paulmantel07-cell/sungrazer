@@ -21,7 +21,7 @@ function prepareRun() { // läuft vor jedem Start ohne Level
   const d = dayNo();
   if (acct.day.d !== d) acct.day = { d, k: 0, b: 0 };
   if (acct.day.k >= TRIES) { showBoard('day'); return false; }
-  acct.day.k++; saveAcct();
+  acct.day.k++; saveAcct(); if (online) online.changed(true);
   run = { kind: 'daily', day: d, seed: daySeed(d), nr: acct.day.k };
   return true;
 }
@@ -77,7 +77,7 @@ async function flush() {
 }
 setInterval(flush, 60000);
 let rankWait = null;
-function setPub(v) { acct.pub = { v, t: Date.now() }; saveAcct(); }
+function setPub(v) { acct.pub = { v, t: Date.now() }; saveAcct(); if (online) online.changed(true); }
 $('ppub').onchange = async () => {
   const on = $('ppub').checked; setPub(on ? 1 : 0);
   if (on) { netMsg('Ab der nächsten Runde bist du dabei.'); flush(); return; }

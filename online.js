@@ -6,7 +6,7 @@
   const auth = FB.initializeAuth(app, { persistence: [FB.indexedDBLocalPersistence, FB.browserLocalPersistence] });
   const db = FB.getFirestore(app);
   const BEAT = 60000, PAUSE = 5 * 60000; // Lebenszeichen je Minute, neuer Besuch nach 5 Minuten Pause
-  let me = null, visits = [], secs = 0, lastBeat = 0, busy = false, soon = 0, noSave = false, inv = '', invSent = -1;
+  let me = null, visits = [], secs = 0, lastBeat = 0, busy = null, again = false, soon = 0, soonAt = 0, moving = false, state = { t: 0, bad: '' }, inv = '', invSent = -1;
 
   const player = uid => FB.doc(db, 'players', uid), nameDoc = key => FB.doc(db, 'names', key);
   const stats = () => ({
@@ -43,6 +43,8 @@
   }
   async function login(name, pw) {
     const key = name.toLowerCase();
+    for (let i = 0; i < 50 && resuming; i++) await new Promise(f => setTimeout(f, 100));
+    moving = true;
     try {
       await auth.authStateReady();
       const nd = await FB.getDoc(nameDoc(key));
@@ -67,7 +69,7 @@
       if (/too-many/.test(c)) return 'Zu viele Versuche. Warte ein paar Minuten.';
       if (/not-allowed/.test(c)) return 'In Firebase ist „E-Mail/Passwort“ noch nicht eingeschaltet.';
       return LOST;
-    }
+    } finally { moving = false; }
   }
   const hasPassword = () => !!(auth.currentUser && !auth.currentUser.isAnonymous);
   async function setPassword(pw) {
@@ -91,6 +93,7 @@
     const old = me, name = getName();
     if (!old) return LOST;
     for (let i = 0; i < 50 && busy; i++) await new Promise(f => setTimeout(f, 100));
+    moving = true;
     try {
       const d = await FB.getDoc(player(old)); if (!d.exists()) return LOST;
       pull(d.data(), true); // neuesten Stand sichern
@@ -106,6 +109,7 @@
       invSent = -1;
       return await setPassword(pw);
     } catch (e) { console.warn('Passwort:', e.code || e); if (!me && auth.currentUser && auth.currentUser.uid === old) me = old; return LOST; }
+    finally { moving = false; }
   }
   // Stand vom Server mit dem auf diesem Gerät zusammenführen
   function pull(d, keep) {
@@ -114,46 +118,62 @@
     visits = Array.isArray(d.visits) ? d.visits : []; secs = d.secs || 0; inv = d.inv || '';
   }
   function adopt(uid, d) { me = uid; pull(d, games > 0 && getName() === d.name); lastBeat = Date.now(); }
-  async function resume() { // Wiederkehrer: Konto prüfen und Besuch eintragen
+  let resuming = null;
+  const resume = () => me || moving || !getName() ? Promise.resolve() : resuming || (resuming = comeBack().finally(() => { resuming = null; }));
+  async function comeBack() { // Wiederkehrer: Konto prüfen und Besuch eintragen. Klappt es ohne Netz nicht, versucht es der nächste Takt wieder
     try {
       await auth.authStateReady();
       const u = auth.currentUser, d = u && await FB.getDoc(player(u.uid));
+      if (moving) return;
       if (!u || !d.exists()) return forget();
       adopt(u.uid, d.data()); await beat(true); if (mode === 'start') enterGame(); onOnline();
-    } catch (e) { console.warn('Verbindung:', e.code || e); } // offline einfach weiterspielen
+    } catch (e) { console.warn('Verbindung:', e.code || e); state = { t: state.t, bad: 'net' }; } // offline einfach weiterspielen
   }
   function forget() { // Konto gelöscht oder Browserdaten weg: neu nach dem Namen fragen, aber nie mitten in einer Runde
     const pw = hasPassword();
     me = null; try { localStorage.removeItem('sonnengier.name'); } catch { /* egal */ }
     const wait = setInterval(() => { if (mode === 'play' || mode === 'dying' || mode === 'won') return; clearInterval(wait); if (pw) showGate('Dein Passwort wurde geändert oder dein Konto gelöscht. Melde dich bitte neu an.', true); else showGate('Dein Konto gibt es auf dem Server nicht mehr. Wähle bitte einen Namen.'); }, 500);
   }
-  async function write(data) {
-    try { await FB.updateDoc(player(me), noSave ? data : { ...data, save: exportSave() }); }
-    catch (e) { // alte Firestore-Regeln kennen das Feld "save" noch nicht
-      if (noSave || !/permission-denied/.test(e.code)) throw e;
-      await FB.updateDoc(player(me), data); noSave = true;
-    }
-  }
-  // quick: beim Verlassen der Seite ohne vorheriges Lesen senden, dafür ist keine Zeit mehr
-  async function beat(force, quick) {
-    if (!me || busy || (document.hidden && !force)) return;
-    busy = true; const id = me;
-    try {
-      if (!quick) {
-        const d = await FB.getDoc(player(id)); if (me !== id) return;
-        if (!d.exists()) return forget();
-        pull(d.data(), true); // ein anderes Gerät kann inzwischen mehr erreicht haben
-      }
+  /* ---------- Abgleich zwischen Geräten ----------
+     Immer lesen, zusammenführen, schreiben, und zwar als Transaktion: Hat ein anderes Gerät dazwischen gespeichert,
+     fängt Firebase von vorn an. So kann kein alter Stand einen neueren überschreiben. */
+  async function sync(id) {
+    const before = exportSave(), stop = new Error('Abbruch'); let gone = false;
+    const go = withSave => FB.runTransaction(db, async tx => {
+      const d = await tx.get(player(id)); if (me !== id) throw stop;
+      if (!d.exists()) { gone = true; throw stop; }
+      pull(d.data(), true);
       const now = Date.now(), v = visits[visits.length - 1];
       if (!v || now - v.b > PAUSE) visits.push({ a: now, b: now });
       else { v.b = Math.max(v.b, now); secs += Math.round(clamp(now - lastBeat, 0, 90000) / 1000); }
-      lastBeat = now; visits = visits.slice(-60);
-      await write({ last: FB.serverTimestamp(), ...stats(), secs, visits });
-      if (inv && invSent < FRIEND_RUNS && games !== invSent) { const n = games; await FB.setDoc(FB.doc(db, 'invites', inv, 'friends', id), { name: getName(), games: Math.min(n, 1000000), at: FB.serverTimestamp() }).then(() => { invSent = n; }, () => {}); }
-    } catch (e) { console.warn('Senden:', e.code || e); } // der nächste Takt versucht es wieder
-    finally { busy = false; }
+      visits = visits.slice(-60);
+      tx.update(player(id), { last: FB.serverTimestamp(), ...stats(), secs, visits, ...(withSave ? { save: exportSave() } : {}) });
+    });
+    let bad = '';
+    try { await go(true); }
+    catch (e) { if (e !== stop) { if (!/permission-denied/.test(e.code)) throw e; await go(false); bad = 'rules'; } } // wenigstens Bestwert und Anwesenheit
+    if (me !== id) return;
+    if (gone) return forget();
+    lastBeat = Date.now(); state = bad ? { t: state.t, bad } : { t: lastBeat, bad };
+    if (exportSave() !== before) onSync();
+    if (inv && invSent < FRIEND_RUNS && games !== invSent) { const n = games; await FB.setDoc(FB.doc(db, 'invites', inv, 'friends', id), { name: getName(), games: Math.min(n, 1000000), at: FB.serverTimestamp() }).then(() => { invSent = n; }, () => {}); }
   }
-  function changed(now) { if (now && !soon) soon = setTimeout(() => { soon = 0; beat(true); }, 1500); } // neuer Rekord: gleich senden
+  function beat(force) {
+    if (!me) return resume();
+    if (document.hidden && !force) return Promise.resolve();
+    if (busy) { if (force) again = true; return busy; }
+    clearTimeout(soon); soon = 0;
+    busy = Promise.race([sync(me), new Promise((_, no) => setTimeout(() => no(new Error('Zeit abgelaufen')), 20000))]) // Handys frieren Anfragen im Hintergrund ein
+      .catch(e => { console.warn('Abgleich:', e.code || e); state = { t: state.t, bad: /permission-denied/.test(e.code) ? 'rules' : 'net' }; })
+      .finally(() => { busy = null; if (again) { again = false; return beat(true); } });
+    return busy;
+  }
+  // now: gleich senden (Kauf, Rekord, Crew). Sonst nach einer Runde höchstens alle 15 Sekunden.
+  function changed(now) {
+    const t = Date.now(), at = t + (now ? 1500 : Math.max(1500, 15000 - (t - lastBeat)));
+    if (soon && soonAt <= at) return;
+    clearTimeout(soon); soonAt = at; soon = setTimeout(() => { soon = 0; beat(true); }, at - t);
+  }
 
   /* ---------- Ranglisten, Duelle, Crews, Einladungen ---------- */
   const entry = (b, u) => FB.doc(db, 'boards', b, 'entries', u), entries = b => FB.collection(db, 'boards', b, 'entries');
@@ -165,7 +185,7 @@
   const crewJoin = k => FB.setDoc(member(k, me), { name: getName(), at: FB.serverTimestamp() });
   online = {
     register, login, setPassword, changePassword, hasPassword, changed, put, mine, crewJoin,
-    ready: () => !!me,
+    ready: () => !!me, state: () => state, syncNow: () => beat(true),
     top: async (b, n) => rows(await FB.getDocs(FB.query(entries(b), FB.orderBy('score', 'desc'), FB.limit(n)))),
     above: async (b, score) => (await FB.getCount(FB.query(entries(b), FB.where('score', '>', score)))).data().count,
     scores: async (b, ids) => { const all = []; for (let i = 0; i < ids.length; i += 30) all.push(...rows(await FB.getDocs(FB.query(entries(b), FB.where(FB.documentId(), 'in', ids.slice(i, i + 30)))))); return all; },
@@ -179,6 +199,9 @@
     friends: async () => rows(await FB.getDocs(FB.query(FB.collection(db, 'invites', getName().toLowerCase(), 'friends'), FB.limit(50))))
   };
   setInterval(() => beat(), BEAT);
-  document.addEventListener('visibilitychange', () => { if (!me) return; if (document.hidden) beat(true, true); else if (Date.now() - lastBeat > 20000) beat(); });
+  const fresh = gap => { if (Date.now() - lastBeat > gap) beat(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(3000); else if (soon) beat(true); }); // im Hintergrund nur, wenn noch etwas offen ist
+  addEventListener('focus', () => fresh(3000)); addEventListener('pageshow', () => fresh(3000)); addEventListener('online', () => beat());
+  addEventListener('pointerdown', () => { if (mode !== 'play') fresh(10000); });
   if (getName()) resume();
 })();

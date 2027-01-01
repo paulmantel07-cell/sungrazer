@@ -55,7 +55,7 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 #modes{flex-wrap:wrap;max-width:420px}#modes #toShop{flex-basis:100%;min-height:50px;font-size:17px}
 #toShop b{position:absolute;right:10px;top:50%;translate:0 -50%;background:var(--sun);color:#3a0d10;border-radius:99px;min-width:26px;padding:2px 8px;font-size:15px}
 
-#toProfile{position:fixed;left:12px;top:12px;min-height:48px;padding:0 18px;border-radius:24px;background:#ffffff14;font-weight:700;pointer-events:auto;max-width:min(46vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toProfile{position:fixed;left:12px;top:12px;min-height:48px;padding:0 18px;border-radius:24px;background:#ffffff14;font-weight:700;pointer-events:auto;max-width:min(38vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet{position:fixed;inset:0;display:grid;place-items:center;padding:12px;background:#1d0b15d9;z-index:7;animation:fade .25s;overflow:auto;touch-action:auto}
 .sheet>form,.sheet>div{width:min(400px,100%);background:var(--card);border-radius:28px;padding:22px 20px;display:grid;gap:12px}
 .sheet h2{margin:0;font-weight:900;font-size:28px;line-height:1.05;color:var(--sun)}.sheet h3{margin:8px 0 0;font-size:17px}.sheet p{margin:0;color:var(--dim)}
@@ -63,6 +63,8 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 .sheet input,.sheet textarea{width:100%;min-height:52px;font:700 18px Rubik,system-ui,sans-serif;border-radius:16px;border:2px solid #ffffff2e;background:var(--bg);color:var(--ink);padding:10px 14px;user-select:text;-webkit-user-select:text;touch-action:auto}
 .sheet textarea{font-size:16px;font-weight:500;height:76px;resize:none}.sheet input:focus,.sheet textarea:focus{outline:none;border-color:var(--ice)}
 .sheet button{min-height:52px;border-radius:16px;font-weight:700;background:#ffffff1c;padding:0 12px}.sheet button.go{background:var(--sun);color:#3a0d10;font-weight:900;font-size:19px}.sheet button:disabled{opacity:.5}
+#toAdmin{position:fixed;right:68px;top:12px;min-height:48px;padding:0 18px;border-radius:24px;background:var(--ice);color:#0d2b38;font-weight:700;pointer-events:auto;display:grid;place-items:center;text-decoration:none}
+.sheet summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.sheet summary::after{content:'▾';margin-left:8px}.sheet summary::-webkit-details-marker{display:none}.sheet details[open]{display:grid;gap:12px}.sheet [data-box]{display:grid;gap:12px}
 .sheet .err{color:#ffb3a0;font-weight:700}
 
 #daily{position:fixed;inset:0;display:grid;place-items:center;padding:12px;background:#1d0b15c0;z-index:6;animation:fade .25s}
@@ -144,6 +146,7 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 
 <div id="start">
   <button id="toProfile">Profil</button>
+  <a id="toAdmin" href="admin.html" hidden>Admin</a>
   <h1>Sungrazer</h1>
   <div>
     <p id="how"><b>Halten:</b> zur Sonne, <b>Loslassen:</b> weg</p>
@@ -179,24 +182,40 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 </div></div>
 
 <div id="gate" class="sheet" hidden><form id="gform" autocomplete="off">
-  <h2>Wie heißt du?</h2>
+  <h2 id="gtitle">Wie heißt du?</h2>
   <label for="gname">Nutzername</label>
-  <input id="gname" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="z. B. Komet_07">
-  <p>3 bis 16 Zeichen: Buchstaben ohne Umlaute, Zahlen, - und _. Nimm bitte nicht deinen vollen echten Namen.</p>
+  <input id="gname" maxlength="16" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="z. B. Komet_07">
+  <div id="gpwbox" data-box hidden><label for="gpw">Passwort</label><input id="gpw" type="password" autocomplete="current-password" enterkeyhint="go"></div>
+  <p id="ghint">3 bis 16 Zeichen: Buchstaben ohne Umlaute, Zahlen, - und _. Nimm bitte nicht deinen vollen echten Namen.</p>
   <p id="gerr" class="err" role="alert" hidden></p>
   <button class="go" id="gok">Los geht’s</button>
+  <button type="button" id="gswap">Ich habe schon einen Namen</button>
+  <button type="button" id="gcancel" hidden>Abbrechen</button>
   <button type="button" id="goff" hidden>Ohne Anmeldung spielen</button>
   <p>Gespeichert werden dein Name, deine Spielzeiten und Ergebnisse. Der Betreiber kann sie sehen. <a href="datenschutz.html">Datenschutz</a></p>
 </form></div>
 
 <div id="profile" class="sheet" hidden><div>
   <h2 id="pname">Profil</h2>
-  <h3>Spielstand mitnehmen</h3>
+  <div id="pnet" data-box hidden>
+    <h3>Auf mehreren Geräten spielen</h3>
+    <form id="pform" data-box>
+      <p>Lege ein Passwort fest. Damit meldest du dich auf anderen Geräten mit demselben Namen an.</p>
+      <label for="ppw">Passwort, mindestens 8 Zeichen</label>
+      <input id="ppw" type="password" autocomplete="new-password" minlength="8">
+      <button id="ppwok">Passwort festlegen</button>
+    </form>
+    <p id="phas" hidden>Dein Passwort ist gesetzt. Öffne das Spiel auf dem anderen Gerät, tippe auf „Ich habe schon einen Namen“ und melde dich an. Spielstand, Sterne und Schweife kommen automatisch mit.</p>
+    <p id="pnetmsg" role="status" hidden></p>
+    <button id="pswitch">Mit anderem Namen anmelden</button>
+  </div>
+  <details id="pmove"><summary>Spielstand als Code mitnehmen</summary>
   <p>Kopiere den Code und füge ihn auf dem anderen Gerät oder in der anderen Version hier ein.</p>
   <button id="pcopy">Code kopieren</button>
   <textarea id="pcode" aria-label="Spielstand-Code" placeholder="Code hier einfügen" spellcheck="false"></textarea>
   <button id="pload">Spielstand übernehmen</button>
   <p id="pmsg" role="status" hidden></p>
+  </details>
   <p id="plegal" hidden><a href="datenschutz.html">Datenschutz und meine Daten löschen</a></p>
   <button class="go" id="pback">Fertig</button>
 </div></div>
@@ -1170,52 +1189,84 @@ const WEBLINK = CFG && /^https?:$/.test(location.protocol) ? '\n' + location.hre
 let online = null;      // wird von online.js gesetzt
 const getName = () => { try { return localStorage.getItem('sonnengier.name') || ''; } catch { return ''; } };
 const NAME_OK = /^[A-Za-z0-9_-]{3,16}$/;
-function showGate(msg = '') {
-  mode = 'gate'; held = false; level = -1; g = newGame(); clearFx();
+let gateLogin = false;
+function showGate(msg = '', login = false, cancel = false) {
+  if (mode !== 'profile') { level = -1; g = newGame(); clearFx(); }
+  mode = 'gate'; held = false; gateLogin = login;
   for (const i of ['start', 'map', 'end', 'daily', 'goal', 'shop', 'profile']) $(i).hidden = true;
-  $('gate').hidden = false; gateError(msg);
+  $('gate').hidden = false; $('gpwbox').hidden = !login; $('ghint').hidden = login; $('gcancel').hidden = !cancel; $('gpw').value = '';
+  $('gtitle').textContent = login ? 'Willkommen zurück' : 'Wie heißt du?'; $('gok').textContent = login ? 'Anmelden' : 'Los geht’s';
+  $('gswap').textContent = login ? 'Neuen Namen anlegen' : 'Ich habe schon einen Namen'; $('gswap').hidden = cancel;
+  gateError(msg);
 }
 function gateError(m) { $('gerr').hidden = !m; $('gerr').textContent = m; }
 function enterGame() { // Startbildschirm, ggf. mit Tagesbonus
   $('gate').hidden = true; mode = 'start'; $('start').hidden = false; $('toProfile').textContent = getName() || 'Profil';
+  $('toAdmin').hidden = !(NET && store.get('admin')); // setzt admin.html, sobald du dort als Admin angemeldet bist
   if (games === 0 || !offerDaily()) refreshBadge();
 }
 $('gform').onsubmit = async e => {
   e.preventDefault(); const name = $('gname').value.trim();
   if (!NAME_OK.test(name)) return gateError('Der Name passt noch nicht: 3 bis 16 Zeichen, nur Buchstaben ohne Umlaute, Zahlen, - und _.');
+  if (gateLogin && !$('gpw').value) return gateError('Gib bitte auch dein Passwort ein.');
   $('gok').disabled = true; $('gok').textContent = 'Moment …'; gateError('');
   for (let i = 0; i < 80 && !online; i++) await new Promise(f => setTimeout(f, 100)); // online.js lädt evtl. noch
-  const bad = online ? await online.register(name) : 'Keine Verbindung zum Server. Prüfe dein Internet und versuch es noch einmal.';
-  $('gok').disabled = false; $('gok').textContent = 'Los geht’s';
-  if (bad) { gateError(bad); $('goff').hidden = false; return; }
-  store.set('name', name); $('gname').blur(); enterGame();
+  const bad = online ? await (gateLogin ? online.login(name, $('gpw').value) : online.register(name)) : 'Keine Verbindung zum Server. Prüfe dein Internet und versuch es noch einmal.';
+  $('gok').disabled = false; $('gok').textContent = gateLogin ? 'Anmelden' : 'Los geht’s';
+  if (bad) { gateError(bad); $('goff').hidden = !!getName(); return; }
+  if (!gateLogin) store.set('name', name); // beim Anmelden übernimmt online.js die Schreibweise vom Server
+  $('gname').blur(); $('gpw').blur(); $('gpw').value = ''; enterGame();
 };
 $('goff').onclick = enterGame;
+$('gswap').onclick = () => showGate('', !gateLogin);
+$('gcancel').onclick = showProfile;
 
 /* ---------- Profil: Spielstand als Code mitnehmen ---------- */
 function exportSave() { return 'SG1.' + btoa(JSON.stringify({ b: best, g: games, c: bestCombo, p: prog, l: look })); }
-function importSave(code) {
+// Führt zwei Spielstände zusammen, es zählt jeweils der bessere Wert. keep: angelegten Kometen und Schweif behalten
+function mergeSave(code, keep) {
   const num = (v, max) => clamp(Math.floor(+v) || 0, 0, max); let d;
-  try { d = JSON.parse(atob(code.trim().replace(/^SG1\./, ''))); if (!code.trim().startsWith('SG1.') || !d.p || !d.l) return false; } catch { return false; }
+  try { code = String(code).trim(); d = JSON.parse(atob(code.replace(/^SG1\./, ''))); if (!code.startsWith('SG1.') || !d.p || !d.l) return false; } catch { return false; }
   best = Math.max(best, num(d.b, 5e6)); games = Math.max(games, num(d.g, 1e6)); bestCombo = Math.max(bestCombo, num(d.c, 1e4));
   const st = Array.isArray(d.p.stars) ? d.p.stars : [];
   prog.stars = LV.map((_, i) => Math.max(prog.stars[i] || 0, num(st[i], 3))); prog.open = Math.max(prog.open, num(d.p.open, LV.length - 1));
-  if (num(d.l.days, 5000) > look.days) {
-    look.days = num(d.l.days, 5000); look.streak = num(d.l.streak, 5000);
-    if (/^\d{4}-\d\d-\d\d$/.test(d.l.last) && d.l.last <= dayStr(new Date())) look.last = d.l.last;
-    look.trail = num(d.l.trail, look.days);
-  }
+  const days = num(d.l.days, 5000), last = /^\d{4}-\d\d-\d\d$/.test(d.l.last) && d.l.last <= dayStr(new Date()) ? d.l.last : '';
+  look.days = Math.max(look.days, days);
+  if (last > look.last) { look.last = last; look.streak = num(d.l.streak, 5000); } else if (last === look.last) look.streak = Math.max(look.streak, num(d.l.streak, 5000));
   look.top = Math.max(look.top, num(d.l.top, 5000));
   look.seen = [...new Set([...look.seen, ...(Array.isArray(d.l.seen) ? d.l.seen.map(v => num(v, COMETS.length - 1)) : [])])]; look.seenT = Math.min(look.days, Math.max(look.seenT, num(d.l.seenT, 5000)));
-  const k = num(d.l.comet, COMETS.length - 1); if (cometOpen(k)) look.comet = k;
-  store.set('best', best); store.set('games', games); store.set('combo', bestCombo); saveProg(); saveLook();
-  if (online) online.changed(true);
-  return true;
+  if (!keep) { look.trail = num(d.l.trail, look.days); const k = num(d.l.comet, COMETS.length - 1); if (cometOpen(k)) look.comet = k; }
+  saveAll(); return true;
+}
+function saveAll() { store.set('best', best); store.set('games', games); store.set('combo', bestCombo); saveProg(); saveLook(); }
+function importSave(code) { const ok = mergeSave(code, false); if (ok && online) online.changed(true); return ok; }
+function resetLocal() { // vor dem Wechsel zu einem anderen Konto
+  best = games = bestCombo = 0; prog = { open: 0, stars: [], fails: [] };
+  look = { comet: 0, trail: 0, days: 0, last: '', streak: 0, top: 0, seen: [0], seenT: 0 }; saveAll();
 }
 function showProfile() {
-  mode = 'profile'; held = false; $('start').hidden = true; $('profile').hidden = false; $('pmsg').hidden = true; $('pcode').value = '';
-  $('pname').textContent = getName() || 'Profil'; $('plegal').hidden = !CFG;
+  mode = 'profile'; held = false; taps = 0; $('start').hidden = true; $('profile').hidden = false; $('pmsg').hidden = true; $('pcode').value = '';
+  $('pname').textContent = getName() || 'Profil'; $('plegal').hidden = !CFG; $('gate').hidden = true;
+  $('pnet').hidden = !NET; $('pmove').open = !NET; $('pnetmsg').hidden = true; $('ppw').value = ''; sure = false; drawNet();
 }
+let sure = false, taps = 0;
+function drawNet() {
+  const named = !!getName(), pw = !!(online && online.hasPassword());
+  $('pform').hidden = !named || pw; $('phas').hidden = !pw; $('pswitch').textContent = named ? 'Mit anderem Namen anmelden' : 'Anmelden';
+}
+const netMsg = t => { $('pnetmsg').hidden = false; $('pnetmsg').textContent = t; };
+$('pform').onsubmit = async e => {
+  e.preventDefault(); const pw = $('ppw').value;
+  if (pw.length < 8) return netMsg('Nimm bitte mindestens 8 Zeichen.');
+  $('ppwok').disabled = true; const bad = online ? await online.setPassword(pw) : 'Keine Verbindung zum Server.'; $('ppwok').disabled = false;
+  if (bad) return netMsg(bad);
+  $('ppw').value = ''; drawNet(); netMsg('Gespeichert. Merk dir das Passwort gut, es lässt sich nicht per E-Mail zurücksetzen.');
+};
+$('pswitch').onclick = () => {
+  if (getName() && !(online && online.hasPassword()) && !sure) { sure = true; $('pswitch').textContent = 'Trotzdem wechseln'; return netMsg(`„${getName()}“ hat noch kein Passwort. Wenn du jetzt wechselst, kommst du an dieses Konto nicht mehr heran.`); }
+  $('gname').value = ''; showGate('', true, true);
+};
+$('pname').onclick = () => { if (NET && ++taps >= 5) location.href = 'admin.html'; }; // versteckter Weg zum Admin-Panel
 const profMsg = t => { $('pmsg').hidden = false; $('pmsg').textContent = t; };
 $('toProfile').onclick = showProfile;
 $('pback').onclick = () => { $('profile').hidden = true; showMenu(); };

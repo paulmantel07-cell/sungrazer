@@ -14,7 +14,7 @@ service cloud.firestore {
       return v is int && v >= 0 && v <= max;
     }
     function gueltig(d) {
-      return d.keys().hasOnly(['name', 'key', 'created', 'last', 'best', 'combo', 'games', 'stars', 'secs', 'visits'])
+      return d.keys().hasOnly(['name', 'key', 'created', 'last', 'best', 'combo', 'games', 'stars', 'secs', 'visits', 'save'])
         && d.keys().hasAll(['name', 'key', 'created', 'last', 'best', 'combo', 'games', 'stars', 'secs', 'visits'])
         && d.last == request.time
         && zahl(d.best, 5000000)
@@ -23,12 +23,13 @@ service cloud.firestore {
         && zahl(d.stars, 90)
         && zahl(d.secs, 100000000)
         && d.visits is list
-        && d.visits.size() <= 60;
+        && d.visits.size() <= 60
+        && (!('save' in d) || (d.save is string && d.save.size() <= 8000));
     }
 
     // Jeder Name gehört genau einem Spieler
     match /names/{key} {
-      allow get: if signedIn();
+      allow get: if true; // nötig, um sich auf einem zweiten Gerät anzumelden
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid

@@ -7,11 +7,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="description" content="Halten zieht dich zur Sonne, Loslassen treibt dich weg. Wie nah traust du dich ran?">
 <meta name="theme-color" content="#1d0b15">
+<meta property="og:image" content="https://paulmantel07-cell.github.io/sungrazer/vorschau.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Sungrazer"><meta property="og:description" content="Wie nah traust du dich an die Sonne?">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script src="config.js"></script>
 <style>
 @font-face{font-family:Rubik;src:url(rubik.woff2) format('woff2');font-weight:300 900;font-display:swap}
+@font-face{font-family:Righteous;src:url(righteous.woff2) format('woff2');font-display:swap}
 :root{color-scheme:dark;--bg:#1d0b15;--ink:#fff1dc;--dim:#d3a99a;--sun:#ffb92e;--ice:#a8f4ff;--card:#33131f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
@@ -27,113 +29,141 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 #mute svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mute .off,#mute.m .on{display:none}#mute.m .off{display:inline}
 
-#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:clamp(18px,8vh,84px) 16px clamp(18px,6vh,64px);pointer-events:none}
-#start h1{margin:0;font-weight:900;font-size:clamp(38px,min(13vw,11vh),92px);line-height:.95;letter-spacing:-.03em}
-#how{margin:0 0 14px;font-weight:700;font-size:clamp(15px,4.2vw,19px);text-shadow:0 0 8px var(--bg),0 0 3px var(--bg)}
-#how b{font-weight:900}#how b:first-child{color:var(--sun)}#how b:last-child{color:var(--ice)}
-#modes{display:flex;gap:10px;justify-content:center;pointer-events:auto}
-#modes button{min-height:56px;min-width:140px;padding:0 20px;border-radius:18px;font-weight:900;font-size:19px}
-#toEndless{background:var(--sun);color:#3a0d10}#toMap{background:var(--ice);color:#0d2b38}
+/* ===== Menüs: Siebdruck-Weltraumplakat. Flache Farbringe um eine große Sonne, Tafeln sind Planetenhorizonte ===== */
+:root{--land:#15505a;--land2:#0e3b46;--deep:#0a2832;--mist:#a9d3cf;--rust:#b4601a;--display:Righteous,Rubik,system-ui,sans-serif}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,.go,#dwear,#again,#tabs button,.txt{font-family:var(--display);font-weight:400}
 
+/* flache Knöpfe mit Druckkante */
+.sheet button,#dbtns button,#btns button,#unlock{min-height:50px;border-radius:14px;padding:0 12px;font-weight:700;background:#21707a;box-shadow:0 5px 0 var(--deep);margin-bottom:5px}
+.sheet button:active,#dbtns button:active,#btns button:active,#unlock:active{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}
+.sheet button.go,#dbtns #dwear,#btns #again{background:var(--sun);color:#3a0d10;font-weight:400;font-size:22px;box-shadow:0 5px 0 var(--rust)}
+.sheet button.go:active,#dbtns #dwear:active,#btns #again:active{box-shadow:0 1px 0 var(--rust)}
+.sheet button:disabled{opacity:.5}
+
+/* Schrift statt Kapseln für die Ecken */
+.txt{position:fixed;top:12px;min-height:48px;display:flex;align-items:center;gap:9px;padding:0 6px;background:none;color:var(--ink);font-size:18px;text-decoration:none;pointer-events:auto;text-shadow:0 2px 0 #0d0b26}
+.txt svg{width:26px;height:26px;flex:none}.txt.l{left:12px}
+#toProfile{max-width:min(46vw,280px)}#toProfile span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toAdmin{right:68px;color:var(--sun)}
+
+/* Planetenhorizont */
+.land,.sheet>form,.sheet>div,#daily>div{width:100%;margin-top:auto;flex:none;padding:38px max(18px,calc(50% - 210px)) 20px;display:grid;gap:12px;color:var(--ink);
+ border-radius:50% 50% 0 0/46px 46px 0 0;box-shadow:0 -4px 0 #ffd98a,0 -14px 0 #f08a2c8c,0 -28px 0 #dd5f334d;
+ background:radial-gradient(ellipse 70px 20px at 9% 70%,var(--land2) 98%,#0000),radial-gradient(ellipse 110px 30px at 94% 42%,var(--land2) 98%,#0000),radial-gradient(ellipse 46px 13px at 86% 84%,var(--land2) 98%,#0000),radial-gradient(ellipse 38px 11px at 16% 34%,var(--land2) 98%,#0000),var(--land);
+ animation:rise .4s cubic-bezier(.2,.9,.3,1)}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+
+/* Start */
+#start{position:fixed;inset:0;text-align:center;pointer-events:none}
+#start h1,.sheet::before{position:absolute;left:0;right:0;top:clamp(62px,10.5vh,110px);margin:0;font:400 clamp(44px,min(15.5vw,13vh),116px)/1 var(--display);color:#fff1dc;text-shadow:0 .05em 0 #b83d45,0 .1em 0 #562656}
+#modes button{position:absolute;translate:-50% -50%;background:none;padding:0;pointer-events:auto;display:grid;justify-items:center;color:var(--ink);transition:scale .15s}
+#modes button:active{scale:.94}
+#modes canvas{width:var(--d);height:var(--d);display:block}
+#modes strong{font:400 clamp(21px,calc(var(--d)*.19),32px)/1.1 var(--display);text-shadow:0 2px 0 #2f1c49,0 0 10px #2f1c49;margin-top:calc(var(--d)*-.06)}
+#modes small{font-size:14px;font-weight:700;color:#ffe3b8;text-shadow:0 1px 0 #2f1c49,0 0 8px #2f1c49}
+#toEndless{left:50%;top:39%;--d:min(50vw,28vh,250px)}
+#toMap{left:25%;top:64%;--d:min(33vw,19vh,170px)}
+#toShop{left:75%;top:64%;--d:min(33vw,19vh,170px)}
+#modes b{position:absolute;right:0;top:4%;background:var(--sun);color:#3a0d10;border-radius:99px;min-width:28px;line-height:28px;font-size:15px;padding:0 6px}
+#how{position:absolute;left:0;right:0;bottom:clamp(8px,3.6vh,34px);margin:0;font-weight:700;font-size:clamp(15px,4.2vw,19px);color:#5a1a12}
+#how b{font-weight:900;color:#3a0d10}
+@media(min-aspect-ratio:1/1){
+ #start h1{top:clamp(8px,6vh,60px);font-size:clamp(40px,14vh,120px)}
+ #toEndless{top:51%;--d:min(42vh,30vw)}#toMap{left:20%;top:55%;--d:min(31vh,22vw)}#toShop{left:80%;top:55%;--d:min(31vh,22vw)}
+}
+
+/* Levelkarte */
 #map{position:fixed;inset:0}
-#back{position:absolute;left:12px;top:12px;min-height:48px;padding:0 18px;border-radius:24px;background:#ffffff14;font-weight:700}
-#wline{position:absolute;left:16px;right:16px;top:84px;text-align:center;margin:0;color:var(--dim);font-weight:700}
-#map .lv{position:absolute;border-radius:50%;background:var(--card);display:grid;place-content:center;font-weight:900;line-height:1;translate:-50% -50%;padding:0;transition:scale .12s}
+#wline{position:absolute;left:16px;right:16px;top:78px;text-align:center;margin:0;font:400 20px/1.2 var(--display);color:#ffe3b8}
+#map .lv{position:absolute;background:none;translate:-50% -50%;padding:0;display:grid;place-items:center;color:#fff;font:400 1em/1 var(--display);transition:scale .12s}
 #map .lv:active{scale:.92}
-#map .lv i{font-style:normal;font-size:.5em;color:#ffffff38;letter-spacing:.05em;margin-top:.25em}
-#map .lv i b{color:var(--sun);font-weight:900}
-#map .lv.done{background:#54202c}#map .lv.now{background:var(--ice);color:#0d2b38}#map .lv.now i{color:#0d2b3855}
-#map .lv:disabled{color:#ffffff40;background:#33131fb0;cursor:default}
-.arrow{position:absolute;width:60px;height:60px;border-radius:50%;background:#ffffff1c;display:grid;place-items:center;bottom:28px}
+#map .lv canvas{position:absolute;inset:-25%;width:150%;height:150%}
+#map .lv span{position:relative;-webkit-text-stroke:.16em #1a1026;paint-order:stroke fill}
+#map .lv i{position:absolute;left:50%;bottom:-4%;translate:-50% 0;font:700 .52em/1 Rubik,sans-serif;letter-spacing:.02em;color:#1a1026b0;-webkit-text-stroke:.2em #1a1026;paint-order:stroke fill}
+#map .lv i b{color:var(--sun)}#map .lv i{color:#6a5a72}
+#map .lv:disabled{color:#ffffff66;cursor:default}#map .lv:disabled i{display:none}
+#map .lv.now::after{content:"";position:absolute;inset:-9%;border:3px dashed #fff1dc;border-radius:50%;animation:spin 14s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.arrow{position:absolute;width:60px;height:60px;background:none;display:grid;place-items:center;bottom:22px;color:var(--ink)}
 .arrow:disabled{opacity:.25;cursor:default}
-.arrow svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-#prev{left:16px}#next{right:16px}
+.arrow svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+#prev{left:12px}#next{right:12px}
 @media(orientation:landscape){.arrow{bottom:auto;top:calc(50% - 30px)}}
 @media(min-aspect-ratio:3/4){#wline{display:none}}
 
-#toShop{background:#ffffff1f;position:relative}
-#modes{flex-wrap:wrap;max-width:420px}#modes #toShop{flex-basis:100%;min-height:50px;font-size:17px}
-#toShop b{position:absolute;right:10px;top:50%;translate:0 -50%;background:var(--sun);color:#3a0d10;border-radius:99px;min-width:26px;padding:2px 8px;font-size:15px}
-
-#toProfile{position:fixed;left:12px;top:12px;min-height:48px;padding:0 18px;border-radius:24px;background:#ffffff14;font-weight:700;pointer-events:auto;max-width:min(38vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:12px;background:#1d0b15d9;z-index:7;animation:fade .25s;overflow:auto;touch-action:auto}
-.sheet>form,.sheet>div{width:min(400px,100%);background:var(--card);border-radius:28px;padding:22px 20px;display:grid;gap:12px}
-.sheet h2{margin:0;font-weight:900;font-size:28px;line-height:1.05;color:var(--sun)}.sheet h3{margin:8px 0 0;font-size:17px}.sheet p{margin:0;color:var(--dim)}
-.sheet label{font-weight:700}.sheet a{color:var(--ice)}
-.sheet input,.sheet textarea{width:100%;min-height:52px;font:700 18px Rubik,system-ui,sans-serif;border-radius:16px;border:2px solid #ffffff2e;background:var(--bg);color:var(--ink);padding:10px 14px;user-select:text;-webkit-user-select:text;touch-action:auto}
-.sheet textarea{font-size:16px;font-weight:500;height:76px;resize:none}.sheet input:focus,.sheet textarea:focus{outline:none;border-color:var(--ice)}
-.sheet button{min-height:52px;border-radius:16px;font-weight:700;background:#ffffff1c;padding:0 12px}.sheet button.go{background:var(--sun);color:#3a0d10;font-weight:900;font-size:19px}.sheet button:disabled{opacity:.5}
-#toAdmin{position:fixed;right:68px;top:12px;min-height:48px;padding:0 18px;border-radius:24px;background:var(--ice);color:#0d2b38;font-weight:700;pointer-events:auto;display:grid;place-items:center;text-decoration:none}
+/* Anmeldung und Profil */
+.sheet{position:fixed;inset:0;display:flex;flex-direction:column;z-index:7;overflow:auto;touch-action:auto;padding-top:34px}
+#gate::before{content:"Sungrazer";position:static;text-align:center;padding:clamp(10px,7vh,80px) 0 40px}
+.sheet h2{margin:0;font-size:30px;line-height:1.05}.sheet h3{margin:6px 0 0;font-size:18px}.sheet p{margin:0;color:var(--mist)}
+.sheet label{font-weight:700}.sheet a{color:var(--sun)}
+.sheet input,.sheet textarea{width:100%;min-height:52px;font:700 18px Rubik,system-ui,sans-serif;border-radius:12px;border:0;box-shadow:inset 0 4px 0 #061c24;background:var(--deep);color:var(--ink);padding:12px 14px 8px;user-select:text;-webkit-user-select:text;touch-action:auto}
+.sheet textarea{font-size:16px;font-weight:500;height:76px;resize:none}.sheet input:focus,.sheet textarea:focus{outline:3px solid var(--sun)}
+.sheet input::placeholder,.sheet textarea::placeholder{color:#7fb0ae}
 .sheet summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.sheet summary::after{content:'▾';margin-left:8px}.sheet summary::-webkit-details-marker{display:none}.sheet details[open]{display:grid;gap:12px}.sheet [data-box]{display:grid;gap:12px}
 .pw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.sheet .pw button{min-width:104px}
-.sheet .err{color:#ffb3a0;font-weight:700}
+.sheet .err{color:#ffd0b8;font-weight:700}
 
-#daily{position:fixed;inset:0;display:grid;place-items:center;padding:12px;background:#1d0b15c0;z-index:6;animation:fade .25s}
-#daily>div{width:min(400px,100%);background:var(--card);border-radius:28px;padding:20px;text-align:center;display:grid;gap:12px;justify-items:center;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+/* Tagesbonus */
+#daily{position:fixed;inset:0;display:flex;flex-direction:column;z-index:6;text-align:center;padding-top:20px}
+#dbig{width:100%;max-width:560px;margin:auto;flex:1;min-height:0;display:block}
 #daily h2,#daily p,#sname,#sinfo{margin:0}
-#daily h2{font-weight:900;font-size:28px;line-height:1.05;color:var(--sun)}
-#dbig{width:100%;height:150px;border-radius:18px;background:var(--bg);display:block}
-#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;width:100%}
-#week div{border-radius:12px;background:#ffffff0d;padding:4px 0 5px;font-size:13px;font-weight:700;color:var(--dim)}
-#week canvas{width:100%;aspect-ratio:1;display:block}
-#week .got{background:#54202c;color:var(--ink)}#week .today{background:var(--ice);color:#0d2b38}#week .today canvas{background:var(--bg);border-radius:9px;width:86%;margin:auto}
+#daily>div{margin-top:30px}
+#daily h2{font-size:34px;line-height:1.05}#dday,#dinfo{color:var(--mist);font-weight:700}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%}
+#week div{font:400 16px/1.2 var(--display);color:#7fb0ae}
+#week canvas{width:100%;aspect-ratio:1;display:block;border-radius:50%;background:var(--deep)}
+#week .got{color:var(--ink)}#week .today{color:var(--sun)}#week .today canvas{box-shadow:0 0 0 3px var(--sun)}
 #dbtns{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;width:100%}
-#dbtns button,#unlock{min-height:52px;border-radius:16px;font-weight:700;background:#ffffff1c;padding:0 8px}
-#dbtns #dwear{background:var(--sun);color:#3a0d10;font-weight:900}
 
-#shop{position:fixed;inset:0;background:var(--bg);display:grid;grid-template:auto minmax(0,1fr) auto auto / minmax(0,1fr);gap:12px;padding:12px 16px 20px;justify-items:center}
-#shop #sback{justify-self:start;min-height:48px;padding:0 18px;border-radius:24px;background:#ffffff14;font-weight:700}
-#sbig{width:100%;height:100%;max-width:560px;display:block}
-#stext{text-align:center;min-height:64px}#sname{font-weight:900;font-size:28px;line-height:1.1}#sinfo{color:var(--dim);font-weight:700}
-#pick{width:min(440px,100%);display:grid;gap:12px}
-#tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#ffffff0f;border-radius:18px;padding:5px}
-#tabs button{min-height:44px;border-radius:14px;background:none;font-weight:700}#tabs button[aria-pressed=true]{background:var(--ink);color:#33131f}
-#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#grid button{padding:0;border-radius:16px;background:var(--card);position:relative;display:block;border:3px solid transparent}
-#grid canvas{width:100%;aspect-ratio:1;display:block}
-#grid .lock{background:#ffffff08}#grid .lock canvas{opacity:.35}#grid .sel{border-color:#ffffff5c}#grid .worn{border-color:var(--ice)}
-#grid .new::after{content:"neu";position:absolute;right:3px;bottom:3px;background:var(--sun);color:#3a0d10;border-radius:99px;font-size:13px;font-weight:700;line-height:1;padding:3px 6px}
-#pager{display:flex;align-items:center;justify-content:space-between;font-weight:700;color:var(--dim)}
-#pager .arrow{position:static;width:48px;height:48px;color:var(--ink)}
-#unlock{width:100%;background:var(--ice);color:#0d2b38;min-height:46px}
-@media(max-height:640px){#sname{font-size:22px}#stext{min-height:48px}#dbig{height:100px}#daily>div{gap:8px;padding:14px 18px}#dbtns button{min-height:46px}}
-@media(max-height:540px) and (min-width:560px){
- #shop{grid-template:auto minmax(0,1fr) auto / minmax(0,1fr) minmax(0,1fr);column-gap:20px;padding-right:72px}
- #sbig{grid-row:2;grid-column:1}#stext{grid-row:3;grid-column:1}#pick{grid-column:2;grid-row:1/4;align-self:center;width:min(330px,100%);gap:8px}#pager .arrow{height:40px;width:40px}
- #daily>div{width:min(600px,100%);grid-template-columns:1fr 1.5fr}#daily #dbig{grid-row:1/5;height:100%;min-height:180px}
- #card.un #stats{display:none}
- #modes{max-width:none;flex-wrap:nowrap}#modes #toShop{flex-basis:auto;min-height:56px;padding-right:48px}#how{margin-bottom:8px}
-}
+/* Kometen und Schweife */
+#shop{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:52px}
+#sbig{width:100%;max-width:560px;margin:0 auto;flex:1;min-height:0;display:block}
+#pick{margin-top:30px;gap:10px;text-align:center}
+#stext{min-height:60px}#sname{font-size:30px;line-height:1.1}#sinfo{color:var(--mist);font-weight:700}
+#tabs{display:flex;justify-content:center;gap:28px}
+#tabs button{min-height:44px;background:none;font-size:20px;color:#7fb0ae;padding:0 4px;border-bottom:4px solid #0000}#tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--sun)}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#grid button{padding:0;border-radius:50%;background:var(--deep);position:relative;display:block;box-shadow:inset 0 5px 0 #061c24}
+#grid canvas{width:100%;aspect-ratio:1;display:block;border-radius:50%}
+#grid .lock canvas{opacity:.3}#grid .sel{outline:3px solid #ffffff73}#grid .worn{outline:4px solid var(--sun)}
+#grid .new::after{content:"neu";position:absolute;left:50%;bottom:-4px;translate:-50% 0;background:var(--sun);color:#3a0d10;border-radius:99px;font-size:13px;font-weight:700;line-height:1;padding:3px 8px}
+#pager{display:flex;align-items:center;justify-content:space-between;font-weight:700;color:var(--mist)}
+#pager .arrow{position:static;width:52px;height:44px}#pager .arrow svg{width:30px;height:30px}
 
-#end{position:fixed;inset:0;display:grid;place-items:center;padding:12px;background:#1d0b15a6;animation:fade .25s}
-#card{width:min(400px,100%);background:var(--card);border-radius:28px;padding:20px;text-align:center;animation:pop .35s cubic-bezier(.2,1.5,.4,1);display:grid;gap:12px;justify-items:center;max-height:100%}
-#replay{width:132px;height:132px;border-radius:50%;background:var(--bg);display:block}
-#stars{display:flex;gap:6px;align-items:end;height:92px}
-#stars svg{width:62px;height:62px;fill:#ffffff1f}#stars svg:nth-child(2){width:82px;height:82px}
-#stars svg.on{fill:var(--sun);animation:pop .4s cubic-bezier(.2,1.8,.4,1) backwards}#stars svg.on:nth-child(2){animation-delay:.2s}#stars svg.on:nth-child(3){animation-delay:.4s}
-#cause{font-weight:700;color:var(--ice);margin:0;text-wrap:balance}
-#rank{margin:0;font-weight:900;font-size:26px;line-height:1.05;color:var(--sun)}
+/* Ergebnis: das Spielfeld bleibt sichtbar, darüber geht ein Planet auf */
+#end{position:fixed;inset:0;background:linear-gradient(#0d0b2600,#0d0b26b0 45%);animation:fade .25s}
+#card{height:100%;display:flex;flex-direction:column;text-align:center}
+#main,#info,#btns{display:grid;gap:10px;justify-items:center}
+#main{margin:auto;padding:16px 16px 34px}
+#info{gap:9px}
+#replay{width:min(200px,24vh);height:min(200px,24vh);border-radius:50%;display:block;box-shadow:0 0 0 4px #ffd98a,0 0 0 13px #f08a2c8c,0 0 0 26px #dd5f334d;margin:22px 0 24px}
+#stars{display:flex;gap:6px;align-items:end;height:110px}
+#stars svg{width:76px;height:76px;fill:#ffffff24}#stars svg:nth-child(2){width:104px;height:104px}
+#stars svg.on{fill:var(--sun);filter:drop-shadow(0 5px 0 var(--rust));animation:pop .4s cubic-bezier(.2,1.8,.4,1) backwards}#stars svg.on:nth-child(2){animation-delay:.2s}#stars svg.on:nth-child(3){animation-delay:.4s}
+#cause{font:400 21px/1.15 var(--display);color:var(--ink);margin:0;text-wrap:balance;text-shadow:0 2px 0 #0d0b26,0 0 12px #0d0b26}
+#rank{margin:0;font-size:24px;line-height:1.05;color:var(--sun)}
 #pts{font-weight:900;font-size:64px;line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-#gap{font-weight:700;font-size:16px;margin:0}
+#gap{font-weight:700;margin:0}
 #stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin:0}
-#stats div{display:flex;flex-direction:column-reverse}
-#stats dt{font-size:13px;color:var(--dim)}
-#stats dd{margin:0;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
-#main,#info,#btns{display:grid;gap:10px;justify-items:center;width:100%}
-#btns{grid-template-columns:1fr 1fr}
-#btns button{width:100%;min-height:52px;border-radius:16px;font-weight:700;padding:0 8px}
-#btns #again{background:var(--sun);color:#3a0d10;grid-column:1/-1;font-weight:900;font-size:19px}
-#copy,#menu,#skip{background:#ffffff1c}#skip{order:-1}#again{order:-2}
-#games{font-size:13px;color:var(--dim);margin:0}
-#fallback{width:100%;height:92px;font-size:16px;border-radius:12px;border:0;padding:10px;background:var(--bg);color:var(--ink);user-select:text;-webkit-user-select:text;resize:none}
-@media(max-height:600px){
- #card{gap:8px;padding:14px 18px;border-radius:22px}
- #btns{gap:8px}#games{display:none}#stars{height:74px}
- #replay{width:92px;height:92px}#pts{font-size:46px}#rank{font-size:22px}#btns button{min-height:46px}
+#stats div{display:flex;flex-direction:column-reverse}#stats dt{font-size:13px;color:var(--mist)}#stats dd{margin:0;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
+#btns{grid-template-columns:1fr 1fr;width:100%}#btns button{width:100%;padding:0 8px}#btns #again{grid-column:1/-1}#skip{order:-1}#again{order:-2}
+#games{font-size:13px;color:var(--mist);margin:0}
+#unlock{width:100%;background:var(--ice);color:#0d2b38}
+#fallback{width:100%;height:92px;font-size:16px;border-radius:12px;border:0;padding:10px;background:var(--deep);color:var(--ink);user-select:text;-webkit-user-select:text;resize:none}
+
+@media(max-height:660px){
+ #pts{font-size:48px}#rank{font-size:21px}#games{display:none}#info{gap:6px;padding-top:30px;padding-bottom:10px}#stars{height:80px}#stars svg{width:54px;height:54px}#stars svg:nth-child(2){width:76px;height:76px}#replay{margin:14px 0 18px}
+ #sname,#daily h2{font-size:25px}#stext{min-height:50px}#pick,#daily>div{gap:7px;padding-top:28px;padding-bottom:10px}
 }
 @media(max-height:540px) and (min-width:560px){
- #replay{width:150px;height:150px}
- #card{width:min(640px,100% - 128px);grid-template-columns:1fr 1.3fr;align-items:center;gap:18px}
+ .sheet button,#dbtns button,#btns button,#unlock{min-height:42px}
+ #gate::before{display:none}
+ #shop{display:grid;grid-template-columns:1fr 1.25fr;padding:0}#sbig{height:100%;padding-top:48px}#pick{margin:0;min-height:100%;align-content:center;padding:14px 76px 8px 34px;border-radius:46px 0 0 46px/50%;box-shadow:-4px 0 0 #ffd98a,-14px 0 0 #f08a2c8c,-28px 0 0 #dd5f334d;gap:5px;animation:none}
+ #stext{min-height:0}#grid{width:min(250px,100%);margin:auto;gap:8px}#tabs button{min-height:38px}
+ #daily{display:grid;grid-template-columns:1fr 1.4fr;padding:0}#dbig{height:100%}#daily>div{margin:0;min-height:100%;align-content:center;padding:14px 40px;border-radius:46px 0 0 46px/50%;box-shadow:-4px 0 0 #ffd98a,-14px 0 0 #f08a2c8c,-28px 0 0 #dd5f334d;animation:none}
+ #card{display:grid;grid-template-columns:1fr 1.25fr}#replay{width:150px;height:150px}#info{margin:0;min-height:100%;align-content:center;padding:12px 76px 6px 34px;border-radius:46px 0 0 46px/50%;box-shadow:-4px 0 0 #ffd98a,-14px 0 0 #f08a2c8c,-28px 0 0 #dd5f334d;animation:none}
+ #card.un #stats{display:none}
 }
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{transform:scale(.8) translateY(30px);opacity:0}}
@@ -142,21 +172,24 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 </head>
 <body>
 <canvas id="c" aria-label="Spielfeld: Komet im Orbit um eine Sonne"></canvas>
+<canvas id="sky" aria-hidden="true"></canvas>
 <div id="goal"></div>
 <button id="mute" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 
 <div id="start">
-  <button id="toProfile">Profil</button>
-  <a id="toAdmin" href="admin.html" hidden>Admin</a>
+  <button id="toProfile" class="txt l"><svg viewBox="0 0 24 24"><path fill="#fff1dc" d="M12 2a9 9 0 0 1 9 9v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-6a9 9 0 0 1 9-9z"/><rect x="5.5" y="7.5" width="13" height="9.5" rx="4.5" fill="#2f1c49"/><path d="M8 11.5c.4-1.2 1.300-1.900 2.600-2" stroke="#ffb92e" stroke-width="1.800" stroke-linecap="round" fill="none"/></svg><span id="who">Profil</span></button>
+  <a id="toAdmin" class="txt" href="admin.html" hidden>Admin</a>
   <h1>Sungrazer</h1>
-  <div>
-    <p id="how"><b>Halten:</b> zur Sonne, <b>Loslassen:</b> weg</p>
-    <div id="modes"><button id="toEndless">Endlos</button><button id="toMap">Level</button><button id="toShop">Kometen und Schweife<b id="newN" hidden></b></button></div>
+  <div id="modes">
+    <button id="toEndless"><canvas></canvas><strong>Endlos</strong><small id="sEnd"></small></button>
+    <button id="toMap"><canvas></canvas><strong>Level</strong><small id="sMap"></small></button>
+    <button id="toShop"><canvas></canvas><strong>Kometen</strong><small id="sShop"></small><b id="newN" hidden></b></button>
   </div>
+  <p id="how"><b>Halten:</b> zur Sonne, <b>Loslassen:</b> weg</p>
 </div>
 
 <div id="map" hidden>
-  <button id="back">Zurück</button>
+  <button id="back" class="txt l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button>
   <p id="wline"></p>
   <div id="orbit"></div>
   <button class="arrow" id="prev" aria-label="Vorherige Sonne"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -164,18 +197,18 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 </div>
 
 <div id="shop" hidden>
-  <button id="sback">Zurück</button>
+  <button id="sback" class="txt l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button>
   <canvas id="sbig" aria-hidden="true"></canvas>
-  <div id="stext"><h2 id="sname"></h2><p id="sinfo" aria-live="polite"></p></div>
-  <div id="pick">
+  <div id="pick" class="land">
+    <div id="stext"><h2 id="sname"></h2><p id="sinfo" aria-live="polite"></p></div>
     <div id="tabs"><button id="tabC">Kometen</button><button id="tabT">Schweife</button></div>
     <div id="grid"></div>
     <div id="pager"><button class="arrow" id="pprev" aria-label="Vorherige Seite"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pnum"></span><button class="arrow" id="pnext" aria-label="Nächste Seite"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   </div>
 </div>
 
-<div id="daily" role="dialog" aria-label="Tagesbonus" hidden><div>
-  <canvas id="dbig" aria-hidden="true"></canvas>
+<div id="daily" role="dialog" aria-label="Tagesbonus" hidden>
+<canvas id="dbig" aria-hidden="true"></canvas><div>
   <div><p id="dday"></p><h2 id="dname"></h2></div>
   <div id="week"></div>
   <p id="dinfo"></p>
@@ -229,7 +262,7 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
       <div id="stars" hidden></div>
       <p id="cause"></p>
     </div>
-    <div id="info">
+    <div id="info" class="land">
       <h2 id="rank"></h2>
       <div id="pts"></div>
       <p id="gap"></p>
@@ -750,7 +783,7 @@ async function copyResult() {
 }
 function showMenu() {
   mode = 'start'; g = newGame(); level = -1; clearFx();
-  $('map').hidden = $('end').hidden = $('goal').hidden = true; $('start').hidden = false; $('shop').hidden = $('daily').hidden = true;
+  $('map').hidden = $('end').hidden = $('goal').hidden = true; $('start').hidden = false; $('shop').hidden = $('daily').hidden = true; fillStart();
   if (!offerDaily()) refreshBadge();
 }
 function showMap(w = Math.floor(prog.open / PER)) {
@@ -761,15 +794,17 @@ function showMap(w = Math.floor(prog.open / PER)) {
   $('wline').textContent = W0.info; $('prev').disabled = world === 0; $('next').disabled = world === WORLDS.length - 1;
   $('orbit').innerHTML = Array.from({ length: PER }, (_, k) => {
     const i = a + k, st = prog.stars[i] || 0, open = i <= prog.open;
-    return `<button class="lv ${st ? 'done' : ''} ${i === prog.open && !st ? 'now' : ''}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="Level ${i + 1}: ${GOALS[LV[i].g][0](LV[i].n)}, ${open ? st + ' Sterne' : 'gesperrt'}">${i + 1}<i>${'<b>★</b>'.repeat(st)}${'★'.repeat(3 - st)}</i></button>`;
+    return `<button style="opacity:0" class="lv ${st ? 'done' : ''} ${i === prog.open && !st ? 'now' : ''}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="Level ${i + 1}: ${GOALS[LV[i].g][0](LV[i].n)}, ${open ? st + ' Sterne' : 'gesperrt'}"><canvas></canvas><span>${i + 1}</span><i>${'<b>★</b>'.repeat(st)}${'★'.repeat(3 - st)}</i></button>`;
   }).join('');
   placeMap();
 }
 function placeMap() {
-  const u = Math.min(W, H) / 2 / (R + 20), d = Math.max(56, 124 * u);
+  const u = Math.min(W, H) / 2 / (R + 20), d = Math.max(54, 112 * u);
   document.querySelectorAll('#orbit .lv').forEach((b, k) => {
     const t = -Math.PI / 2 + k / PER * TAU, q = 222 * u;
-    b.style.cssText = `left:${W / 2 + Math.cos(t) * q}px;top:${H / 2 + Math.sin(t) * q}px;width:${d}px;height:${d}px;font-size:${d * 0.34}px`;
+    b.style.cssText = `left:${W / 2 + Math.cos(t) * q}px;top:${H / 2 + Math.sin(t) * q}px;width:${d}px;height:${d}px;font-size:${d * 0.4}px`;
+    const c = b.firstChild, n = Math.round(d * 1.5 * Math.min(2, devicePixelRatio || 1)), i = +b.dataset.i; c.width = c.height = n;
+    const x = c.getContext('2d'); x.translate(n / 2, n / 2); drawPlanet(x, n / 3 * 0.9, PLANETS[(i * 5 + world) % PLANETS.length], i * 1.7, t + Math.PI, b.disabled);
   });
 }
 const startLevel = i => { level = i; startGame(); };
@@ -786,10 +821,10 @@ function startGame() {
 }
 
 /* ---------- Eingabe ---------- */
-function press() {
+function press(key) {
   audio(); held = true;
   if (paused) { paused = false; return; }
-  if (mode === 'start') { level = -1; startGame(); }
+  if (mode === 'start') { if (key) { level = -1; startGame(); } }
   else if (mode === 'dying' && performance.now() - deadAt > 650) startGame();
   else if (mode === 'end' && performance.now() - deadAt > (g.stars ? 1500 : 650)) onward();
 }
@@ -807,7 +842,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') return mode === 'map' || level < 0 ? showMenu() : showMap(Math.floor(level / PER));
   if (mode === 'map' && /^Arrow(Left|Right)$/.test(e.code)) return showMap(world + (e.code === 'ArrowLeft' ? -1 : 1));
   if (!KEYS.includes(e.code) || (document.activeElement.tagName === 'BUTTON' && mode !== 'play')) return;
-  e.preventDefault(); if (!e.repeat) press();
+  e.preventDefault(); if (!e.repeat) press(true);
 });
 addEventListener('keyup', e => { if (KEYS.includes(e.code)) held = false; });
 document.addEventListener('visibilitychange', () => {
@@ -836,11 +871,11 @@ $('copy').onclick = copyResult;
 
 /* ---------- Zeichnen ---------- */
 const cv = $('c'), cx = cv.getContext('2d'), rc = $('replay').getContext('2d');
-let W = 0, H = 0, scale = 1, stars = [];
+let W = 0, H = 0, scale = 1, stars = [], posters = {};
 function resize() {
   const d = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d;
-  scale = d * Math.min(W, H) / 2 / (R + 20);
+  scale = d * Math.min(W, H) / 2 / (R + 20); posters = {};
   stars = Array.from({ length: 90 }, () => [Math.random() * cv.width, Math.random() * cv.height, rnd(0.6, 1.8) * d, rnd(0.15, 0.7)]);
 }
 addEventListener('resize', () => { resize(); placeMap(); if (mode === 'shop') drawShop(); }); resize();
@@ -1036,6 +1071,101 @@ function preview(cv2, comet, trail, t, still, close) {
   drawComet(c, p[0], p[1], tr, comet, trail, still ? 0.4 : t, 0);
 }
 
+/* ---------- Plakat-Hintergrund und Planeten der Menüs ---------- */
+const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+const mix = (a, b, t) => a.map((v, i) => Math.round(lerp(v, b[i], t)));
+const BANDS = ['#f08a2c', '#dd5f33', '#b83d45', '#872f55', '#562656', '#351f4e', '#211640', '#151031', '#0d0b26'].map(hex);
+// Flache Farbringe um eine Sonne, mit Druckkorn und Sternen auf den dunklen Ringen
+function poster(w, h, x, y, r0, step, cols, sun) {
+  const o = document.createElement('canvas'); o.width = w; o.height = h; const c = o.getContext('2d'), n = cols.length, k = Math.min(2, devicePixelRatio || 1);
+  c.fillStyle = rgb(cols[n - 1]); c.fillRect(0, 0, w, h);
+  for (let i = n - 2; i >= 0; i--) { c.fillStyle = rgb(cols[i]); dot(c, x, y, r0 + step * (i + 1) * (0.72 + i * 0.05)); }
+  for (let i = 0; i < w * h / 5200 / k; i++) {
+    const px = hash(i + 3) * w, py = hash(i * 1.7 + 11) * h, d = Math.hypot(px - x, py - y) - r0; if (d < step * 3.4) continue;
+    c.fillStyle = `rgba(255,241,220,${0.3 + hash(i * 3.1) * 0.6})`;
+    if (hash(i * 5.3) > 0.93) { starPath(c, px, py, 7 * k, 0.28, 4, 0); c.fill(); } else dot(c, px, py, (0.6 + hash(i * 7.7) * 1.1) * k);
+  }
+  if (sun) {
+    c.fillStyle = '#ffc63c'; dot(c, x, y, r0); c.fillStyle = '#ffd25a'; dot(c, x, y, r0 * 0.93); c.fillStyle = '#ffdf85'; dot(c, x, y, r0 * 0.84);
+  }
+  const t = document.createElement('canvas'); t.width = t.height = 160; const q = t.getContext('2d');
+  for (let i = 0; i < 1500; i++) { q.fillStyle = i % 2 ? 'rgba(255,240,210,.09)' : 'rgba(10,5,25,.13)'; const s = (0.5 + Math.random()) * k; q.fillRect(Math.random() * 160, Math.random() * 160, s, s); }
+  c.fillStyle = c.createPattern(t, 'repeat'); c.fillRect(0, 0, w, h);
+  return o;
+}
+function mapPoster() {
+  if (!posters['m' + world]) {
+    const e = pal(WORLDS[world].pal, 2), bg = pal(WORLDS[world].pal, 3), dark = mix(bg, [0, 0, 0], 0.35);
+    const cols = [0.5, 0.66, 0.79, 0.89, 0.96].map(t => mix(e, bg, t)).concat([bg, mix(bg, dark, 0.5), dark]);
+    posters['m' + world] = poster(cv.width, cv.height, cv.width / 2, cv.height / 2, 96 * scale, 76 * scale, cols, false);
+  }
+  return posters['m' + world];
+}
+// Ein Planet im Siebdruck-Stil: Grundfarbe, Streifen oder Krater, Schattensichel, helle Kante zum Licht
+const PLANETS = [
+  { a: '#e8674a', b: '#ffb27a', c: '#a83a45', kind: 'gas' }, { a: '#2f9c95', b: '#8fe0c4', c: '#1d6a72', kind: 'land' }, { a: '#d9b08c', b: '#f6dcb8', c: '#a67a63', kind: 'rock' },
+  { a: '#7a62c9', b: '#c3a8f2', c: '#4f3c96', kind: 'gas', ring: '#ffd98a' }, { a: '#f0a93a', b: '#ffe08f', c: '#bf6f22', kind: 'rock' }, { a: '#4a86d8', b: '#bfe3ff', c: '#2c539c', kind: 'land' }, { a: '#d86a9a', b: '#ffc4d6', c: '#963f74', kind: 'gas' }
+];
+function drawPlanet(c, r, P, rot, light, off) {
+  const dim = h => off ? rgb(mix(hex(h), [22, 15, 40], 0.78)) : h;
+  const ringHalf = front => { if (!P.ring) return; c.save(); c.rotate(-0.35); c.strokeStyle = dim(P.ring); c.lineWidth = r * 0.17; c.beginPath(); c.ellipse(0, 0, r * 1.38, r * 0.34, 0, front ? 0 : Math.PI, front ? Math.PI : TAU); c.stroke(); c.restore(); };
+  ringHalf(false);
+  c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip(); c.fillStyle = dim(P.a); c.fillRect(-r, -r, r * 2, r * 2);
+  if (P.kind === 'gas') {
+    c.rotate(-0.25);
+    [[-0.78, 0.2, P.c], [-0.38, 0.26, P.b], [0.08, 0.16, P.c], [0.36, 0.3, P.b], [0.82, 0.22, P.c]].forEach(([y, h, col], j) => {
+      c.fillStyle = dim(col); c.beginPath();
+      for (let x = -12; x <= 12; x++) c.lineTo(x / 10 * r, (y + Math.sin(x * 0.55 + rot * 1.6 + j * 2) * 0.035) * r);
+      for (let x = 12; x >= -12; x--) c.lineTo(x / 10 * r, (y + h + Math.sin(x * 0.7 - rot * 1.2 + j) * 0.04) * r);
+      c.fill();
+    });
+    const sx = ((rot * 0.35 + 1) % 3 - 1.5) * r; c.fillStyle = dim(P.c); c.beginPath(); c.ellipse(sx, r * 0.5, r * 0.26, r * 0.13, 0, 0, TAU); c.fill(); c.fillStyle = dim(P.a); c.beginPath(); c.ellipse(sx, r * 0.5, r * 0.15, r * 0.06, 0, 0, TAU); c.fill();
+  } else for (let j = 0; j < 9; j++) {
+    const x = ((hash(j + P.a.length * 3) * 3 + rot * 0.3) % 3 - 1.5) * r, y = (hash(j * 2.3 + 5) * 1.8 - 0.9) * r, q = (0.12 + hash(j * 4.1) * 0.24) * r, sq = Math.sqrt(Math.max(0.05, 1 - Math.min(1, Math.abs(x / r)) ** 2));
+    if (P.kind === 'rock') { c.fillStyle = dim(P.c); c.beginPath(); c.ellipse(x, y, q * sq, q * 0.9, 0, 0, TAU); c.fill(); c.fillStyle = dim(P.b); c.beginPath(); c.ellipse(x + q * 0.1, y + q * 0.16, q * 0.74 * sq, q * 0.66, 0, 0, TAU); c.fill(); }
+    else { c.fillStyle = dim(j % 3 ? P.b : P.c); c.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, m = q * 1.5 * (0.7 + hash(j * 9 + k) * 0.6); c.lineTo(x + Math.cos(a) * m * 1.3 * sq, y + Math.sin(a) * m * 0.75); } c.fill(); }
+  }
+  c.restore();
+  c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip(); // Schatten auf der sonnenfernen Seite
+  const lx = Math.cos(light) * r, ly = Math.sin(light) * r;
+  c.fillStyle = 'rgba(20,8,40,.5)'; c.beginPath(); c.arc(0, 0, r * 1.01, 0, TAU); c.arc(lx * 0.42, ly * 0.42, r * 1.06, 0, TAU, true); c.fill('evenodd');
+  c.strokeStyle = off ? '#ffd98a40' : '#fff1c9'; c.lineWidth = r * 0.07; c.beginPath(); c.arc(0, 0, r * 0.97, light - 1.05, light + 1.05); c.stroke(); c.restore();
+  ringHalf(true);
+}
+function bare(el, f) { // Zeichenfläche in Gerätepixeln, Ursprung in der Mitte
+  const d = Math.min(2, devicePixelRatio || 1), n = Math.round(el.clientWidth * d); if (!n) return;
+  if (el.width !== n) el.width = el.height = n; const c = el.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.translate(n / 2, n / 2); f(c, n / 2);
+}
+function drawSky(t) {
+  const el = $('sky'), w = cv.width, h = cv.height, c = el.getContext('2d'), wide = w >= h;
+  const r0 = wide ? w * 0.62 : Math.max(w * 0.95, h * 0.5), x = w / 2, top = h * (wide ? 0.87 : 0.84), y = top + r0;
+  if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
+  if (!posters.sky) posters.sky = poster(w, h, x, y, r0, h * 0.115, BANDS, true);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(posters.sky, 0, 0);
+  const k = h / 800;
+  for (let i = 0; i < 9; i++) { // Flammenzungen am Sonnenrand
+    const a = -Math.PI / 2 + (i - 4) * 0.155 + Math.sin(i * 4) * 0.03, l = (20 + hash(i) * 34 + Math.sin(t * 1.6 + i * 2) * 8) * k, b = (22 + hash(i * 3) * 14) * k, sw = Math.sin(t * 1.1 + i) * 10 * k;
+    c.save(); c.translate(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.rotate(a + Math.PI / 2); c.fillStyle = '#ffc63c';
+    c.beginPath(); c.moveTo(-b * 1.6, 4); c.quadraticCurveTo(-b * 0.3, 0, sw, -l); c.quadraticCurveTo(b * 0.3, 0, b * 1.6, 4); c.fill(); c.restore();
+  }
+  c.fillStyle = '#fff1dc';
+  for (let i = 0; i < 14; i++) { const q = Math.max(0, Math.sin(t * (0.7 + hash(i) * 0.9) + i * 2)) * 7 * k; if (q > 0.6) { starPath(c, hash(i * 9 + 2) * w, hash(i * 5 + 1) * h * 0.42, q, 0.24, 4, 0); c.fill(); } }
+  if (mode !== 'start' && mode !== 'gate') return;
+  // dein Komet zieht in großem Bogen vorbei, mit dem angelegten Schweif
+  const s = k * 1.5, R2 = (r0 + h * 0.3) / s, at = i => { const u = (i * 0.016 % 11) / 11, a = -Math.PI / 2 + (u - 0.5) * (wide ? 1.9 : 1.5); return [Math.cos(a) * R2, Math.sin(a) * R2, i]; };
+  const head = Math.floor(t / 0.016), tr = []; for (let i = head - 25; i <= head; i++) { const p = at(i); if (tr.length && p[0] < tr[tr.length - 1][0]) tr.length = 0; tr.push(p); }
+  c.save(); c.translate(x, y); c.scale(s, s); const p = tr[tr.length - 1]; if (tr.length > 4) drawComet(c, p[0], p[1], tr, look.comet, look.trail, t, 0); c.restore();
+  if (mode !== 'start') return;
+  const [e, m, o] = document.querySelectorAll('#modes canvas');
+  bare(e, (q, n) => drawPlanet(q, n * 0.8, PLANETS[0], t * 0.5, Math.PI / 2));
+  bare(m, (q, n) => drawPlanet(q, n * 0.66, { ...PLANETS[1], ring: '#ffd98a' }, t * 0.5, Math.PI * 0.3));
+  bare(o, (q, n) => { const z = n / 27; q.scale(z, z); q.translate(7, -6); const tt = []; for (let i = 0; i < 26; i++) { const v = (i - 25) * 1.25; tt.push([v, -v * 0.75 + Math.sin(i * 0.2) * 1.5, i + head % 2520]); } drawComet(q, 0, 0, tt, look.comet, look.trail, t, 0); });
+}
+function fillStart() {
+  $('who').textContent = getName() || 'Profil'; $('sEnd').textContent = best ? `Bestwert ${fmt(best)}` : 'Wie weit kommst du?';
+  $('sMap').textContent = `${starSum()}/${LV.length * 3} Sterne`; $('sShop').textContent = `${openComets().length + look.days + 1} gesammelt`;
+}
+
 /* ---------- Hangar und Tagesbonus ---------- */
 let tab = 'C', page = 0, sel = 0, uiT = 0;
 function refreshBadge() { const n = newThings(); $('newN').hidden = !n; $('newN').textContent = n; }
@@ -1085,9 +1215,10 @@ function closeDaily(wear) {
   $('daily').hidden = true; showMenu();
 }
 const FONT = 'Rubik,"Avenir Next","Segoe UI",system-ui,sans-serif';
-function text(s, x, y, size, col, weight = 900, maxW) {
-  cx.font = `${weight} ${size}px ${FONT}`; cx.fillStyle = col; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-  if (maxW) { const w = cx.measureText(s).width; if (w > maxW) cx.font = `${weight} ${size * maxW / w}px ${FONT}`; }
+function text(s, x, y, size, col, weight = 900, maxW, face = '') {
+  const FF = face ? face + ',' + FONT : FONT;
+  cx.font = `${weight} ${size}px ${FF}`; cx.fillStyle = col; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  if (maxW) { const w = cx.measureText(s).width; if (w > maxW) cx.font = `${weight} ${size * maxW / w}px ${FF}`; }
   cx.fillText(s, x, y);
 }
 function goalText() {
@@ -1098,6 +1229,7 @@ function draw(rdt) {
   const c = cx;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.fillStyle = rgb(pal(g.lvf, 3)); c.fillRect(0, 0, cv.width, cv.height);
+  if (mode === 'map') { const p = mapPoster(); c.drawImage(p, 0, 0); }
   c.fillStyle = '#ffe9d0';
   for (const s of stars) { c.globalAlpha = s[3]; c.fillRect(s[0], s[1], s[2], s[2]); }
   c.globalAlpha = 1;
@@ -1106,7 +1238,7 @@ function draw(rdt) {
   drawScene(c, scene());
   // Punktestand sitzt in der Sonne, der Ring darum ist die Combo-Uhr
   if (mode === 'map') {
-    text(WORLDS[world].name, 0, -8, 30, '#3a0d10', 900, g.sun * 1.6);
+    text(WORLDS[world].name, 0, -8, 34, '#3a0d10', 400, g.sun * 1.65, 'Righteous');
     text(`${starSum(world * PER, world * PER + PER)}/${PER * 3} ★`, 0, 24, 22, '#3a0d10', 700);
   } else if (mode !== 'start') {
     const ink = '#3a0d10', s = g.sun, up = g.combo > 1 ? -s * 0.14 : 0;
@@ -1165,19 +1297,6 @@ function drawReplay(dt) {
   }
 }
 
-/* ---------- Autopilot für den Startbildschirm ---------- */
-function bot(look = 0.62) {
-  let target = g.sun + 75;
-  const n = g.gates.find(o => o.p > g.p - 0.2);
-  if (n && n.p - g.p < omega() * look) {
-    const a = tipIn(n);
-    if (n.in && n.out) target = (a + n.out) / 2;
-    else if (n.in) target = Math.max(target, Math.min(R - 4, n.in + n.amp + 34));
-    else target = Math.max(g.sun + 34, Math.min(target, n.out - 34));
-  }
-  return g.r + g.v * 0.1 > target;
-}
-
 // Sternanzeige während des Levels: wie viele Sterne sind noch drin?
 function pace() {
   const L = g.L, st = starsFor(), nm = `Level ${level + 1}  ${'★'.repeat(st)}`;
@@ -1203,7 +1322,7 @@ function showGate(msg = '', login = false, cancel = false) {
 }
 function gateError(m) { $('gerr').hidden = !m; $('gerr').textContent = m; }
 function enterGame() { // Startbildschirm, ggf. mit Tagesbonus
-  $('gate').hidden = true; mode = 'start'; $('start').hidden = false; $('toProfile').textContent = getName() || 'Profil';
+  $('gate').hidden = true; mode = 'start'; $('start').hidden = false; fillStart();
   $('toAdmin').hidden = !(NET && store.get('admin')); // setzt admin.html, sobald du dort als Admin angemeldet bist
   if (games === 0 || !offerDaily()) refreshBadge();
 }
@@ -1302,9 +1421,9 @@ function frame(now) {
   if (freeze > 0) freeze = Math.max(0, freeze - rdt);
   else if (!paused) {
     const dt = rdt * (mode === 'dying' ? slow : 1);
-    if (mode === 'play' || mode === 'start') {
+    if (mode === 'play') {
       acc += dt;
-      while (acc >= STEP && !g.dead && !freeze && mode !== 'won') { acc -= STEP; step(STEP, mode === 'start' ? bot() : held); }
+      while (acc >= STEP && !g.dead && !freeze && mode !== 'won') { acc -= STEP; step(STEP, held); }
       if (freeze) acc = 0;
       g.trail.push([...pos(), g.trailN++]); if (g.trail.length > 26) g.trail.shift();
       if (mode === 'play') { snapT += dt; if (snapT > 1 / 30) { snapT = 0; snap(); } }
@@ -1319,13 +1438,13 @@ function frame(now) {
     if (el.textContent !== s) { el.textContent = s; el.className = !g.L && left < 0 ? 'rec' : ''; }
   }
   uiT += rdt;
+  const menu = ['start', 'gate', 'profile', 'daily', 'shop'].includes(mode);
+  if ($('sky').hidden === menu) $('sky').hidden = !menu;
+  if (menu) drawSky(uiT);
   if (mode === 'shop') return preview($('sbig'), tab === 'C' ? sel : look.comet, tab === 'C' ? look.trail : sel, uiT);
-  draw(rdt);
+  if (!menu) draw(rdt);
   if (mode === 'daily') preview($('dbig'), look.comet, look.days, uiT);
 }
-// Der Startbildschirm zeigt eine laufende Vorführung, ohne Ton und ohne Statistik
-const realDie = die;
-die = by => { if (mode === 'start') { g = newGame(); return; } realDie(by); };
 g = newGame();
 // Online fragt das Spiel zuerst nach dem Namen. Wer ganz neu ist, bekommt den Tagesbonus erst nach der ersten Runde.
 if (NET && !getName()) showGate(); else enterGame();

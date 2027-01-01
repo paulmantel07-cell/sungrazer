@@ -1,6 +1,6 @@
 // Macht das Spiel installierbar und offline spielbar. Online gewinnt immer die neueste Fassung.
-const CACHE = 'sungrazer-3';
-const FILES = ['./', 'index.html', 'config.js', 'online.js', 'firebase-spiel.js', 'rubik.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'sungrazer-4';
+const FILES = ['./', 'index.html', 'config.js', 'online.js', 'firebase-spiel.js', 'rubik.woff2', 'righteous.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(ks => Promise.all(ks.filter(k => k.startsWith('sungrazer-') && k !== CACHE).map(k => caches.delete(k)))) // fremde Caches derselben Adresse nicht anfassen

@@ -16,7 +16,7 @@
   const mail = uid => uid.toLowerCase() + '@spieler.sungrazer.example.com';
   const LOST = 'Keine Verbindung zum Server. Prüfe dein Internet und versuch es noch einmal.';
 
-  async function register(name) {
+  async function register(name, keep = { secs: 0, visits: [] }) { // keep: Spielzeiten, die beim Passwortwechsel mitkommen
     const key = name.toLowerCase();
     try {
       await auth.authStateReady();
@@ -24,9 +24,9 @@
       const old = await FB.getDoc(player(user.uid));
       if (old.exists()) { adopt(user.uid, old.data()); store.set('name', old.data().name); beat(true); return ''; } // war auf diesem Gerät schon angemeldet
       if ((await FB.getDoc(nameDoc(key))).exists()) return 'Der Name ist schon vergeben. Probier einen anderen.';
-      const now = Date.now(), data = { name, key, created: FB.serverTimestamp(), last: FB.serverTimestamp(), ...stats(), secs: 0, visits: [{ a: now, b: now }] };
+      const now = Date.now(), data = { name, key, created: FB.serverTimestamp(), last: FB.serverTimestamp(), ...stats(), secs: keep.secs, visits: [...keep.visits, { a: now, b: now }].slice(-60) };
       const w = FB.writeBatch(db); w.set(nameDoc(key), { uid: user.uid }); w.set(player(user.uid), data); await w.commit();
-      me = user.uid; visits = data.visits; secs = 0; lastBeat = now; changed(true);
+      me = user.uid; visits = data.visits; secs = data.secs; lastBeat = now; changed(true);
       return '';
     } catch (e) {
       console.warn('Anmeldung:', e.code || e);
@@ -46,7 +46,11 @@
       if (!nd.exists()) return 'Diesen Namen gibt es noch nicht.';
       const uid = nd.data().uid;
       if (me) await beat(true);
-      await FB.signInWithEmailAndPassword(auth, mail(uid), pw);
+      try { await FB.signInWithEmailAndPassword(auth, mail(uid), pw); }
+      catch (e) { // Handy-Tastaturen hängen gern ein Leerzeichen an
+        if (pw.trim() === pw || !/credential|password/.test(e.code)) throw e;
+        await FB.signInWithEmailAndPassword(auth, mail(uid), pw.trim());
+      }
       const d = await FB.getDoc(player(uid));
       if (!d.exists()) return 'Dieses Konto wurde gelöscht.';
       if (getName() && getName().toLowerCase() !== key) resetLocal(); // fremden Spielstand nicht vermischen
@@ -55,7 +59,7 @@
     } catch (e) {
       console.warn('Anmeldung:', e.code || e);
       const c = String(e.code || '');
-      if (/credential|password|user-not|invalid-email/.test(c)) return 'Das hat nicht gepasst. Entweder stimmt das Passwort nicht, oder für diesen Namen wurde noch keins festgelegt.';
+      if (/credential|password|user-not|invalid-email/.test(c)) return 'Das hat nicht gepasst. Tippe auf „Anzeigen“ und prüfe das Passwort. Hilft das nicht, leg auf dem Gerät, auf dem du noch angemeldet bist, im Profil ein neues fest.';
       if (/permission-denied/.test(c)) return 'Die neuen Firestore-Regeln sind noch nicht veröffentlicht.';
       if (/too-many/.test(c)) return 'Zu viele Versuche. Warte ein paar Minuten.';
       if (/not-allowed/.test(c)) return 'In Firebase ist „E-Mail/Passwort“ noch nicht eingeschaltet.';
@@ -78,6 +82,23 @@
       return LOST;
     }
   }
+  // Firebase verlangt zum Ändern das alte Passwort. Wer es vergessen hat, zieht deshalb mit Name und
+  // Spielstand auf ein frisches Konto um. Das darf nur, wer hier noch angemeldet ist.
+  async function changePassword(pw) {
+    const old = me, name = getName();
+    if (!old) return LOST;
+    for (let i = 0; i < 50 && busy; i++) await new Promise(f => setTimeout(f, 100));
+    try {
+      const d = await FB.getDoc(player(old)); if (!d.exists()) return LOST;
+      pull(d.data(), true); // neuesten Stand sichern
+      const keep = { secs, visits: visits.slice() };
+      me = null;
+      const w = FB.writeBatch(db); w.delete(player(old)); w.delete(nameDoc(name.toLowerCase())); await w.commit();
+      await FB.signOut(auth);
+      const bad = await register(name, keep); if (bad) return bad + ' Dein Spielstand ist auf diesem Gerät sicher. Lade die Seite neu und melde dich mit deinem Namen wieder an.';
+      return await setPassword(pw);
+    } catch (e) { console.warn('Passwort:', e.code || e); if (!me && auth.currentUser && auth.currentUser.uid === old) me = old; return LOST; }
+  }
   // Stand vom Server mit dem auf diesem Gerät zusammenführen
   function pull(d, keep) {
     best = Math.max(best, d.best || 0); bestCombo = Math.max(bestCombo, d.combo || 0); games = Math.max(games, d.games || 0);
@@ -94,8 +115,9 @@
     } catch (e) { console.warn('Verbindung:', e.code || e); } // offline einfach weiterspielen
   }
   function forget() { // Konto gelöscht oder Browserdaten weg: neu nach dem Namen fragen, aber nie mitten in einer Runde
+    const pw = hasPassword();
     me = null; try { localStorage.removeItem('sonnengier.name'); } catch { /* egal */ }
-    const wait = setInterval(() => { if (mode === 'play' || mode === 'dying' || mode === 'won') return; clearInterval(wait); showGate('Dein Konto gibt es auf dem Server nicht mehr. Wähle bitte einen Namen.'); }, 500);
+    const wait = setInterval(() => { if (mode === 'play' || mode === 'dying' || mode === 'won') return; clearInterval(wait); if (pw) showGate('Dein Passwort wurde geändert oder dein Konto gelöscht. Melde dich bitte neu an.', true); else showGate('Dein Konto gibt es auf dem Server nicht mehr. Wähle bitte einen Namen.'); }, 500);
   }
   async function write(data) {
     try { await FB.updateDoc(player(me), noSave ? data : { ...data, save: exportSave() }); }
@@ -123,7 +145,7 @@
     finally { busy = false; }
   }
   function changed(now) { if (now && !soon) soon = setTimeout(() => { soon = 0; beat(true); }, 1500); } // neuer Rekord: gleich senden
-  online = { register, login, setPassword, hasPassword, changed };
+  online = { register, login, setPassword, changePassword, hasPassword, changed };
   setInterval(() => beat(), BEAT);
   document.addEventListener('visibilitychange', () => { if (!me) return; if (document.hidden) beat(true, true); else if (Date.now() - lastBeat > 20000) beat(); });
   if (getName()) resume();

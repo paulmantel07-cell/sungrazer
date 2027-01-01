@@ -65,6 +65,7 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 .sheet button{min-height:52px;border-radius:16px;font-weight:700;background:#ffffff1c;padding:0 12px}.sheet button.go{background:var(--sun);color:#3a0d10;font-weight:900;font-size:19px}.sheet button:disabled{opacity:.5}
 #toAdmin{position:fixed;right:68px;top:12px;min-height:48px;padding:0 18px;border-radius:24px;background:var(--ice);color:#0d2b38;font-weight:700;pointer-events:auto;display:grid;place-items:center;text-decoration:none}
 .sheet summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.sheet summary::after{content:'▾';margin-left:8px}.sheet summary::-webkit-details-marker{display:none}.sheet details[open]{display:grid;gap:12px}.sheet [data-box]{display:grid;gap:12px}
+.pw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.sheet .pw button{min-width:104px}
 .sheet .err{color:#ffb3a0;font-weight:700}
 
 #daily{position:fixed;inset:0;display:grid;place-items:center;padding:12px;background:#1d0b15c0;z-index:6;animation:fade .25s}
@@ -185,7 +186,7 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
   <h2 id="gtitle">Wie heißt du?</h2>
   <label for="gname">Nutzername</label>
   <input id="gname" maxlength="16" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="z. B. Komet_07">
-  <div id="gpwbox" data-box hidden><label for="gpw">Passwort</label><input id="gpw" type="password" autocomplete="current-password" enterkeyhint="go"></div>
+  <div id="gpwbox" data-box hidden><label for="gpw">Passwort</label><div class="pw"><input id="gpw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="button" data-see="gpw">Anzeigen</button></div></div>
   <p id="ghint">3 bis 16 Zeichen: Buchstaben ohne Umlaute, Zahlen, - und _. Nimm bitte nicht deinen vollen echten Namen.</p>
   <p id="gerr" class="err" role="alert" hidden></p>
   <button class="go" id="gok">Los geht’s</button>
@@ -200,13 +201,14 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
   <div id="pnet" data-box hidden>
     <h3>Auf mehreren Geräten spielen</h3>
     <form id="pform" data-box>
-      <p>Lege ein Passwort fest. Damit meldest du dich auf anderen Geräten mit demselben Namen an.</p>
+      <p id="ptext">Lege ein Passwort fest. Damit meldest du dich auf anderen Geräten mit demselben Namen an.</p>
       <label for="ppw">Passwort, mindestens 8 Zeichen</label>
-      <input id="ppw" type="password" autocomplete="new-password" minlength="8">
+      <div class="pw"><input id="ppw" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" data-see="ppw">Anzeigen</button></div>
       <button id="ppwok">Passwort festlegen</button>
     </form>
     <p id="phas" hidden>Dein Passwort ist gesetzt. Öffne das Spiel auf dem anderen Gerät, tippe auf „Ich habe schon einen Namen“ und melde dich an. Spielstand, Sterne und Schweife kommen automatisch mit.</p>
     <p id="pnetmsg" role="status" hidden></p>
+    <button id="pchange" hidden>Passwort ändern</button>
     <button id="pswitch">Mit anderem Namen anmelden</button>
   </div>
   <details id="pmove"><summary>Spielstand als Code mitnehmen</summary>
@@ -1215,7 +1217,7 @@ $('gform').onsubmit = async e => {
   $('gok').disabled = false; $('gok').textContent = gateLogin ? 'Anmelden' : 'Los geht’s';
   if (bad) { gateError(bad); $('goff').hidden = !!getName(); return; }
   if (!gateLogin) store.set('name', name); // beim Anmelden übernimmt online.js die Schreibweise vom Server
-  $('gname').blur(); $('gpw').blur(); $('gpw').value = ''; enterGame();
+  $('gname').blur(); $('gpw').blur(); $('gpw').value = ''; hidePw(); enterGame();
 };
 $('goff').onclick = enterGame;
 $('gswap').onclick = () => showGate('', !gateLogin);
@@ -1247,21 +1249,27 @@ function resetLocal() { // vor dem Wechsel zu einem anderen Konto
 function showProfile() {
   mode = 'profile'; held = false; taps = 0; $('start').hidden = true; $('profile').hidden = false; $('pmsg').hidden = true; $('pcode').value = '';
   $('pname').textContent = getName() || 'Profil'; $('plegal').hidden = !CFG; $('gate').hidden = true;
-  $('pnet').hidden = !NET; $('pmove').open = !NET; $('pnetmsg').hidden = true; $('ppw').value = ''; sure = false; drawNet();
+  $('pnet').hidden = !NET; $('pmove').open = !NET; $('pnetmsg').hidden = true; $('ppw').value = ''; sure = changing = false; hidePw(); drawNet();
 }
 let sure = false, taps = 0;
+let changing = false;
 function drawNet() {
   const named = !!getName(), pw = !!(online && online.hasPassword());
-  $('pform').hidden = !named || pw; $('phas').hidden = !pw; $('pswitch').textContent = named ? 'Mit anderem Namen anmelden' : 'Anmelden';
+  $('pform').hidden = !named || (pw && !changing); $('phas').hidden = $('pchange').hidden = !pw || changing;
+  $('ptext').textContent = changing ? 'Das neue Passwort gilt sofort. Auf deinen anderen Geräten meldest du dich danach neu an.' : 'Lege ein Passwort fest. Damit meldest du dich auf anderen Geräten mit demselben Namen an.';
+  $('ppwok').textContent = changing ? 'Neues Passwort speichern' : 'Passwort festlegen'; $('pswitch').textContent = named ? 'Mit anderem Namen anmelden' : 'Anmelden';
 }
 const netMsg = t => { $('pnetmsg').hidden = false; $('pnetmsg').textContent = t; };
 $('pform').onsubmit = async e => {
-  e.preventDefault(); const pw = $('ppw').value;
+  e.preventDefault(); const pw = $('ppw').value.trim();
   if (pw.length < 8) return netMsg('Nimm bitte mindestens 8 Zeichen.');
-  $('ppwok').disabled = true; const bad = online ? await online.setPassword(pw) : 'Keine Verbindung zum Server.'; $('ppwok').disabled = false;
+  $('ppwok').disabled = true; const bad = online ? await (changing ? online.changePassword(pw) : online.setPassword(pw)) : 'Keine Verbindung zum Server.'; $('ppwok').disabled = false;
   if (bad) return netMsg(bad);
-  $('ppw').value = ''; drawNet(); netMsg('Gespeichert. Merk dir das Passwort gut, es lässt sich nicht per E-Mail zurücksetzen.');
+  $('ppw').value = ''; changing = false; hidePw(); drawNet(); netMsg('Gespeichert. Merk dir das Passwort gut, es lässt sich nicht per E-Mail zurücksetzen.');
 };
+$('pchange').onclick = () => { changing = true; $('pnetmsg').hidden = true; drawNet(); $('ppw').focus(); };
+const hidePw = () => document.querySelectorAll('[data-see]').forEach(b => { $(b.dataset.see).type = 'password'; b.textContent = 'Anzeigen'; });
+document.querySelectorAll('[data-see]').forEach(b => { b.onclick = () => { const i = $(b.dataset.see), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Verbergen' : 'Anzeigen'; }; });
 $('pswitch').onclick = () => {
   if (getName() && !(online && online.hasPassword()) && !sure) { sure = true; $('pswitch').textContent = 'Trotzdem wechseln'; return netMsg(`„${getName()}“ hat noch kein Passwort. Wenn du jetzt wechselst, kommst du an dieses Konto nicht mehr heran.`); }
   $('gname').value = ''; showGate('', true, true);

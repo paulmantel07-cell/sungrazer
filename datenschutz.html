@@ -9,23 +9,24 @@ main{max-width:640px;margin:auto;padding:32px 20px 64px}h1{font-weight:900;font-
 button{font:700 17px Rubik,sans-serif;min-height:52px;padding:0 20px;border:0;border-radius:16px;background:#ffffff1c;color:inherit;cursor:pointer}button.sure{background:#ff6a4d;color:#2a0813}
 </style></head><body><main>
 <h1>Datenschutz</h1>
-<h2>Wer das Spiel betreibt</h2><p id="who"></p>
 <h2>Was gespeichert wird</h2>
 <ul><li>dein selbst gewählter Nutzername und eine zufällige Kennung</li><li>wann du online warst und wie lange</li><li>Bestwert, beste Combo, Sterne, Zahl deiner Runden und dein Spielstand</li><li>deine besten Runden mit Aufzeichnung deiner Eingaben, deine Crews, Duelle und wer dich eingeladen hat</li><li>falls du eins festlegst: dein Passwort, das Firebase nur verschlüsselt ablegt</li></ul>
 <p>Auf deinem Gerät liegt außerdem dein Spielstand. Werbung, Tracking und Analyse-Dienste gibt es nicht.</p>
 <h2>Wofür</h2><p>Damit dein Name nur einmal vergeben wird und der Betreiber sieht, ob und wie das Spiel gespielt wird. </p>
 <h2>Was andere Spieler sehen</h2><p>In Weltrangliste, Tageslauf, Crews und Duellen sehen andere deinen Nutzernamen, deinen Kometen und deine besten Runden. Im Profil kannst du „In Ranglisten erscheinen“ ausschalten, dann werden deine Einträge in Weltrangliste und Tageslauf entfernt. Crews kannst du einzeln verlassen. Hat dich jemand eingeladen, sieht diese Person deinen Namen und deine Rundenzahl. Deine Online-Zeiten sieht nur der Betreiber.</p>
-<h2>Wer die Daten verarbeitet</h2><p>Gespeichert wird bei Google Firebase. Die Webseite selbst liegt bei GitHub Pages. Beide Anbieter verarbeiten beim Aufruf deine IP-Adresse, das kann auch in den USA geschehen.</p>
-<h2>Wie lange</h2><p>Bis du dein Konto löschst oder der Betreiber es entfernt. Du kannst Auskunft über deine Daten verlangen und dich bei einer Datenschutzbehörde beschweren.</p>
+<h2>Wer die Daten verarbeitet</h2><p>Gespeichert wird bei Google Firebase. Auch die Webseite liegt dort. Die alte Adresse bei GitHub Pages leitet nur noch weiter. Beide Anbieter verarbeiten beim Aufruf deine IP-Adresse, das kann auch in den USA geschehen.</p>
+<h2>Wie lange</h2><p>Bis du dein Konto löschst oder der Betreiber es entfernt. Du kannst Auskunft über deine Daten verlangen und dich bei einer Datenschutzbehörde beschweren. An wen du dich wendest, steht unter <a href="#kontakt">Verantwortlich und Kontakt</a>.</p>
 <h2>Alles löschen</h2><p>Entfernt dein Konto vom Server und den Spielstand von diesem Gerät. Das lässt sich nicht rückgängig machen.</p>
 <p><button id="del">Meine Daten löschen</button></p><p id="msg" role="status"></p>
+<h2 id="kontakt">Verantwortlich und Kontakt</h2><p id="who"></p>
 <p><a href="./">Zurück zum Spiel</a></p>
 </main>
 <script src="firebase-spiel.js"></script>
 <script>
 {
   const C = window.SUNGRAZER, $ = i => document.getElementById(i);
-  $('who').textContent = C.betreiber || C.kontakt ? [C.betreiber, C.kontakt].filter(Boolean).join(', ') : 'Der Betreiber hat hier noch keine Kontaktdaten eingetragen.';
+  $('who').textContent = C.betreiber || (C.kontakt ? '' : 'Der Betreiber hat hier noch keine Kontaktdaten eingetragen.');
+  if (C.kontakt) { const a = document.createElement('a'); a.href = 'mailto:' + C.kontakt; a.textContent = C.kontakt; if (C.betreiber) $('who').append(document.createElement('br')); $('who').append(a); }
   let sure = false;
   $('del').onclick = async () => {
     if (!sure) { sure = true; $('del').textContent = 'Wirklich alles löschen'; $('del').className = 'sure'; return; }

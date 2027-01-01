@@ -1,0 +1,37 @@
+name: Auf Firebase veröffentlichen
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: veroeffentlichen
+jobs:
+  hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SCHLUESSEL: ${{ secrets.FIREBASE_SCHLUESSEL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Code auf grobe Fehler prüfen
+        run: |
+          for f in *.js; do node --check "$f"; done
+          for f in *.json *.webmanifest; do node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$f"; done
+          node -e 'const h=require("fs").readFileSync("index.html","utf8");for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new (require("vm").Script)(m[1])'
+      - name: Nur die Spieldateien zusammenstellen
+        run: |
+          mkdir seite
+          cp *.html *.js *.webmanifest *.woff2 *.png *.jpg umzug.json firestore-regeln.txt seite/
+      - name: Hochladen
+        run: |
+          if [ -z "$SCHLUESSEL" ]; then echo "::warning::Das Secret FIREBASE_SCHLUESSEL fehlt noch. Es wurde nichts hochgeladen."; exit 0; fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/schluessel.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$SCHLUESSEL" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx --yes firebase-tools@16.0.1 deploy --only hosting --project sungrazer-9f163 --non-interactive

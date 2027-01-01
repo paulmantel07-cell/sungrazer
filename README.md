@@ -18,3 +18,7 @@ Ein-Knopf-Arcade-Spiel als Web-App. Gehostet über GitHub Pages, Anmeldung und E
 ## Wie die Ranglisten gegen falsche Punktzahlen geschützt sind
 
 Jeder Lauf speichert seinen Startwert und wann gedrückt wurde. Wer eine Liste öffnet, spielt die Läufe unsichtbar nach und zeigt nur Einträge, deren Punktzahl stimmt. Wird am Spielablauf etwas geändert, muss `SIM` in `index.html` erhöht werden. Die Weltrangliste beginnt dann neu.
+
+## Veröffentlichen
+
+Jede Änderung auf `main` geht automatisch an Firebase Hosting (`.github/workflows/veroeffentlichen.yml`, Seite `sungrazer-game` in `firebase.json`). Dafür liegt der Schlüssel als Secret `FIREBASE_SCHLUESSEL` bei GitHub, nie im Projekt. `umzug.js` und `umzug.json` leiten Spieler von der alten Adresse weiter.

@@ -1,0 +1,4 @@
+seite/
+.firebase/
+*.log
+*schluessel*.json

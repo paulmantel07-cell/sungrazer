@@ -533,6 +533,43 @@ let level = -1, world = 0; // level -1 = Endlos
 let g, held = false, paused = false;
 let parts = [], floats = [], rings = [], banner = null;
 let shake = 0, freeze = 0, flash = 0, slow = 1, deadAt = 0;
+
+/* ---------- Ehrliche Uhr ----------
+   Manche Browser-Erweiterungen bremsen performance.now, Date und requestAnimationFrame, damit das Spiel in Zeitlupe läuft.
+   Deshalb kommt der Takt aus der Zeitleiste des Dokuments. Geht die nach, übernimmt der Zeitstempel frischer Ereignisse.
+   Zusätzlich laufen zum Vergleich die Uhr eines Workers und die der Soundkarte mit (siehe fair). */
+const evNow = () => new Event('t').timeStamp;
+const tlNow = () => { const t = document.timeline && document.timeline.currentTime; return typeof t === 'number' ? t : evNow(); };
+let useEv = false, tl0 = 0, ev0 = 0, clock = 0, workT = NaN;
+function tick() { // einmal pro Bild: echte Millisekunden seit dem letzten Bild
+  const t = tlNow(), e = evNow(), dT = t - tl0, dE = e - ev0; tl0 = t; ev0 = e; gap = dE;
+  if (!useEv) { drift = Math.max(0, drift + dE - dT); if (dE > 500) drift = 0; if (drift > 120) useEv = true; }
+  const d = Math.max(0, useEv ? dE : dT); clock += d; return d;
+}
+let drift = 0, gap = 0; // gap: Abstand nach der Ereignis-Uhr, sie merkt einen Hänger manchmal ein Bild früher
+try {
+  const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(performance.now()),200)'], { type: 'text/javascript' }));
+  new Worker(u).onmessage = e => { workT = e.data; };
+} catch { /* dann ohne */ }
+
+/* Lief die Runde in echter Geschwindigkeit? sim = gespielte Zeit, real = die am weitesten gelaufene Vergleichsuhr */
+const fair = { sim: 0, real: 0, s: 0, a: null, z: null };
+const marks = () => [ev0, workT, ac && ac.state === 'running' ? ac.currentTime * 1000 : NaN];
+function fairSpan() { // echte Dauer des laufenden Abschnitts
+  let m = 0; if (fair.a) for (let i = 0; i < 3; i++) { const d = fair.z[i] - fair.a[i]; if (d > m) m = d; } return m;
+}
+function fairCut() { if (fair.a) { fair.real += fairSpan(); fair.sim += fair.s; } fair.a = null; fair.s = 0; }
+function fairReset() { fair.sim = fair.real = fair.s = 0; fair.a = null; }
+function fairStep(raw, used) { // raw: echte Zeit dieses Bildes, used: davon gespielt
+  if (raw > 500 || gap > 500) { fairCut(); fair.real += 250; fair.sim += used; } // Aussetzer, etwa durch einen Fensterwechsel: nicht voll anrechnen
+  const m = marks();
+  if (!fair.a) { fair.a = m; fair.a[1] = NaN; fair.a[2] = NaN; fair.z = m; return; }
+  fair.s += used; fair.z = m;
+  // Worker und Ton erst nach einer halben Sekunde einklinken, vorher können alte Meldungen in der Schlange stehen
+  if (fair.s > 500) for (const i of [1, 2]) if (isNaN(fair.a[i]) && !isNaN(m[i])) fair.a[i] = m[i] - fair.s;
+}
+const speed = () => { const r = fair.real + fairSpan(); return r ? Math.min(1, (fair.sim + fair.s) / r) : 1; };
+const tooSlow = () => { const r = fair.real + fairSpan(), lost = r - fair.sim - fair.s; return lost > Math.max(1000, r * 0.12); };
 let replay = [], replayT = 0, snapT = 0;
 
 function newGame(L = null, seed = 1 + Math.floor(Math.random() * 2147480000)) {
@@ -826,12 +863,13 @@ function die(by) {
   if (g.t < 5) g.cause = 'Übermotiviert gestartet';
   if (g.segN > 1 / STEP || !g.heat.length) g.heat.push(g.segSum / Math.max(1, g.segN));
   sfx.death(); if (sizzle) sizzle.gain.setTargetAtTime(0, ac.currentTime, 0.05);
-  freeze = 0.13; slow = 0.25; flash = 0.8; kick(26); deadAt = performance.now();
+  freeze = 0.13; slow = 0.25; flash = 0.8; kick(26); deadAt = clock;
   burst(x, y, 60, '#ffffff', 420, 6, 1.1); burst(x, y, 40, '#a8f4ff', 300, 5, 1.2); burst(x, y, 40, '#ff8327', 360, 6, 1);
   ring(x, y, '#ffffff', 260); ring(x, y, '#ff8327', 170);
-  mode = 'dying'; snap();
+  mode = 'dying'; snap(); g.prev = best;
+  if (!g.L && tooSlow()) { g.lame = Math.round(speed() * 100); g.e = null; g.bonus = ''; return; } // Zeitlupe: zählt nicht
   // Statistik sofort sichern, damit auch ein Blitz-Neustart zählt
-  g.prev = best; games++; store.set('games', games);
+  games++; store.set('games', games);
   if (g.L) { prog.fails[level] = (prog.fails[level] || 0) + 1; saveProg(); }
   else if (run.kind === 'endless' && g.score > best) { best = g.score; store.set('best', best); }
   if (g.maxCombo > bestCombo) { bestCombo = g.maxCombo; store.set('combo', bestCombo); }
@@ -865,7 +903,7 @@ function starsFor() {
 }
 function win() {
   const [x, y] = pos();
-  mode = 'won'; g.stars = starsFor(); g.old = prog.stars[level] || 0; deadAt = performance.now();
+  mode = 'won'; g.stars = starsFor(); g.old = prog.stars[level] || 0; deadAt = clock;
   games++; store.set('games', games);
   if (g.maxCombo > bestCombo) { bestCombo = g.maxCombo; store.set('combo', bestCombo); }
   addCoins(g.coins);
@@ -914,7 +952,11 @@ function showEnd() {
   $('stats').innerHTML = [['Bestwert', fmt(best)], ['Combo', g.maxCombo + 'x'], ['Zeit', Math.round(g.t) + ' s'], ['Funken', '+' + fmt(g.coins)]]
     .map(s => `<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join('');
   $('games').textContent = `Runde ${fmt(games)}, beste Combo aller Zeiten ${bestCombo}x`;
-  endExtras();
+  if (g.lame) {
+    $('rank').textContent = 'Dieser Lauf zählt nicht'; $('gap').textContent = `Das Spiel lief nur mit ${g.lame} % Tempo. Schalte Erweiterungen aus, die den Browser verlangsamen, oder schließe andere Programme.`;
+    $('stats').lastChild.innerHTML = '<dt>Funken</dt><dd>0</dd>'; $('copy').hidden = true; $('menu').classList.add('wide');
+    if (run.kind === 'daily') { const left = dailyLeft(); $('again').textContent = left ? `Nochmal (${left} übrig)` : 'Tagesrangliste'; }
+  } else endExtras();
 }
 const putStats = a => { $('stats').innerHTML = a.map(s => `<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join(''); };
 function showLevelEnd(L, won, fails) {
@@ -987,7 +1029,7 @@ function startGame() {
   if (level < 0 && !prepareRun()) return;
   g = level < 0 ? newGame(null, run.seed) : newGame(levelOf(level)); mode = 'play';
   ghost = level < 0 && run.kind === 'duel' ? makeReplay(run.seed, run.rec) : null; parts = []; floats = []; rings = []; banner = null; replay = [];
-  shake = freeze = flash = 0; slow = 1; acc = 0; paused = false;
+  shake = freeze = flash = 0; slow = 1; acc = 0; paused = false; fairReset();
   for (const i of ['start', 'end', 'board', 'ask']) $(i).hidden = true;
   $('goal').hidden = $('gotbox').hidden = false; $('goal').className = '';
 }
@@ -997,8 +1039,8 @@ function press(key) {
   audio(); held = true;
   if (paused) { paused = false; return; }
   if (mode === 'start') { if (key) { level = -1; run = { kind: 'endless' }; startGame(); } }
-  else if (mode === 'dying' && performance.now() - deadAt > 650) startGame();
-  else if (mode === 'end' && performance.now() - deadAt > (g.stars ? 1500 : 650)) onward();
+  else if (mode === 'dying' && clock - deadAt > 650) startGame();
+  else if (mode === 'end' && clock - deadAt > (g.stars ? 1500 : 650)) onward();
 }
 addEventListener('pointerdown', e => { if (e.target.closest('button,textarea,input,a,.sheet,.scroll')) return; e.preventDefault(); press(); }, { passive: false });
 for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { held = false; });
@@ -1650,7 +1692,7 @@ $('pcopy').onclick = async () => {
 $('pload').onclick = () => profMsg(importSave($('pcode').value) ? `Übernommen: Bestwert ${fmt(best)}, ${starSum()} Sterne, ${fmt(games)} ${games === 1 ? 'Runde' : 'Runden'}.` : 'Der Code stimmt nicht. Kopiere ihn bitte noch einmal vollständig.');
 
 /* ---------- Hauptschleife ---------- */
-let last = 0, acc = 0;
+let acc = 0;
 function effects(dt) {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.l -= dt; if (p.l <= 0) { parts.splice(i, 1); continue; }
@@ -1660,9 +1702,10 @@ function effects(dt) {
   rings = rings.filter(o => (o.t += dt) < 0.45);
   if (banner && (banner.t += dt) > 1.7) banner = null;
 }
-function frame(now) {
+function frame() {
   requestAnimationFrame(frame);
-  const rdt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  const raw = tick(), rdt = Math.min(0.1, raw / 1000);
+  if (mode === 'play' && !paused && !freeze) fairStep(raw, rdt * 1000); else if (fair.a) fairCut();
   shake *= Math.exp(-9 * rdt); flash *= Math.exp(-7 * rdt);
   if (freeze > 0) freeze = Math.max(0, freeze - rdt);
   else if (!paused) {
@@ -1678,10 +1721,10 @@ function frame(now) {
     if (mode === 'map') { g.t += dt; g.lvf += (WORLDS[world].pal - g.lvf) * (1 - Math.exp(-6 * dt)); }
     effects(dt);
   }
-  if ((mode === 'dying' && now - deadAt > 900) || (mode === 'won' && now - deadAt > 1000)) showEnd();
+  if ((mode === 'dying' && clock - deadAt > 900) || (mode === 'won' && clock - deadAt > 1000)) showEnd();
   if (mode === 'play') {
     const left = best - g.score, el = $('goal');
-    const s = g.L ? pace() : run.kind !== 'endless' ? runGoal() : !best ? '' : left >= 0 ? `Noch ${fmt(left)} bis Bestwert` : 'Rekordkurs!';
+    const s = !g.L && tooSlow() ? 'Zeitlupe erkannt, zählt nicht' : g.L ? pace() : run.kind !== 'endless' ? runGoal() : !best ? '' : left >= 0 ? `Noch ${fmt(left)} bis Bestwert` : 'Rekordkurs!';
     if (el.textContent !== s) { el.textContent = s; el.className = !g.L && run.kind === 'endless' && left < 0 ? 'rec' : ''; }
     const q = fmt(g.coins); if ($('got').textContent !== q) $('got').textContent = q;
   }

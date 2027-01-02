@@ -206,6 +206,7 @@ h1,h2,.go,#dwear,#again,.txt{font-family:var(--display);font-weight:400}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{transform:scale(.8) translateY(30px);opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#ghelp{background:var(--land2);border-radius:16px;padding:14px 16px;color:var(--ink)}#ghelp ol{margin:8px 0 0;padding-left:22px;display:grid;gap:5px}
 </style>
 </head>
 <body>
@@ -284,6 +285,7 @@ h1,h2,.go,#dwear,#again,.txt{font-family:var(--display);font-weight:400}
   <div id="gpwbox" data-box hidden><label for="gpw">Passwort</label><div class="pw"><input id="gpw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="button" data-see="gpw">Anzeigen</button></div></div>
   <p id="ghint">3 bis 16 Zeichen: Buchstaben ohne Umlaute, Zahlen, - und _. Nimm bitte nicht deinen vollen echten Namen.</p>
   <p id="gerr" class="err" role="alert" hidden></p>
+  <div id="ghelp" hidden><b id="ghelpt"></b><ol><li>Öffne das Spiel dort, wo du bisher gespielt hast, zum Beispiel in Safari.</li><li>Tippe oben links auf deinen Namen.</li><li>Lege ein Passwort fest.</li><li>Komm hierher zurück und melde dich damit an.</li></ol></div>
   <button class="go" id="gok">Los geht’s</button>
   <button type="button" id="gswap">Ich habe schon einen Namen</button>
   <button type="button" id="gcancel" hidden>Abbrechen</button>
@@ -1567,6 +1569,9 @@ let online = null;      // wird von online.js gesetzt
 const getName = () => { try { return localStorage.getItem('sonnengier.name') || ''; } catch { return ''; } };
 const NAME_OK = /^[A-Za-z0-9_-]{3,16}$/;
 let gateLogin = false;
+// Auf dem iPhone hat die App vom Startbildschirm einen eigenen Speicher und kennt die Anmeldung aus dem Browser nicht
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const INAPP = navigator.standalone === true || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
 function showGate(msg = '', login = false, cancel = false) {
   if (mode !== 'profile') { level = -1; g = newGame(); clearFx(); }
   mode = 'gate'; held = false; gateLogin = login;
@@ -1576,7 +1581,11 @@ function showGate(msg = '', login = false, cancel = false) {
   $('gswap').textContent = login ? 'Neuen Namen anlegen' : 'Ich habe schon einen Namen'; $('gswap').hidden = cancel; gateNote();
   gateError(msg);
 }
-function gateError(m) { $('gerr').hidden = !m; $('gerr').textContent = m; }
+function gateError(m) {
+  $('gerr').hidden = !m; $('gerr').textContent = m;
+  const taken = /schon vergeben/.test(m); $('ghelp').hidden = !taken && !/nicht gepasst/.test(m); // Ausweg für alle, die noch kein Passwort haben
+  $('ghelpt').textContent = taken ? 'Ist das dein Name?' : 'Noch kein Passwort festgelegt?';
+}
 function enterGame() { // Startbildschirm, ggf. mit Tagesbonus
   $('gate').hidden = true; mode = 'start'; $('start').hidden = false; fillStart();
   $('toAdmin').hidden = !(NET && store.get('admin')); // setzt admin.html, sobald du dort als Admin angemeldet bist
@@ -1590,7 +1599,7 @@ $('gform').onsubmit = async e => {
   for (let i = 0; i < 80 && !online; i++) await new Promise(f => setTimeout(f, 100)); // online.js lädt evtl. noch
   const bad = online ? await (gateLogin ? online.login(name, $('gpw').value) : online.register(name)) : 'Keine Verbindung zum Server. Prüfe dein Internet und versuch es noch einmal.';
   $('gok').disabled = false; $('gok').textContent = gateLogin ? 'Anmelden' : 'Los geht’s';
-  if (bad) { gateError(bad); $('goff').hidden = !!getName(); return; }
+  if (bad) { gateError(bad); $('ghelp').scrollIntoView({ block: 'nearest' }); $('goff').hidden = !!getName(); return; }
   if (!gateLogin) { store.set('name', name); setPub(1); } // beim Anmelden übernimmt online.js die Schreibweise vom Server
   $('gname').blur(); $('gpw').blur(); $('gpw').value = ''; hidePw(); enterGame();
 };
@@ -1662,7 +1671,7 @@ let changing = false;
 function drawNet() {
   const named = !!getName(), pw = !!(online && online.hasPassword());
   $('pform').hidden = !named || (pw && !changing); $('phas').hidden = $('pchange').hidden = !pw || changing;
-  $('ptext').textContent = changing ? 'Das neue Passwort gilt sofort. Auf deinen anderen Geräten meldest du dich danach neu an.' : 'Lege ein Passwort fest. Damit meldest du dich auf anderen Geräten mit demselben Namen an.';
+  $('ptext').textContent = changing ? 'Das neue Passwort gilt sofort. Auf deinen anderen Geräten meldest du dich danach neu an.' : IOS && !INAPP ? 'Lege ein Passwort fest, bevor du das Spiel auf den Home-Bildschirm legst. Dort und auf anderen Geräten meldest du dich damit an.' : 'Lege ein Passwort fest. Damit meldest du dich auf anderen Geräten mit demselben Namen an.';
   $('ppwok').textContent = changing ? 'Neues Passwort speichern' : 'Passwort festlegen'; $('pswitch').textContent = named ? 'Mit anderem Namen anmelden' : 'Anmelden';
 }
 const netMsg = t => { $('pnetmsg').hidden = false; $('pnetmsg').textContent = t; };

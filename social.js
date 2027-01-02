@@ -164,10 +164,18 @@ function takeLink() {
 const dropLink = () => { link = null; try { localStorage.removeItem('sonnengier.link'); } catch { /* egal */ } };
 const inviter = () => link && link.i ? link.i.toLowerCase() : '';
 async function gateNote() { // Herausforderung schon bei der Anmeldung zeigen
-  const n = $('gnote'); n.hidden = true; if (!link || gateLogin) return;
+  const n = $('gnote'); n.hidden = true;
+  if (INAPP && !gateLogin && !getName() && !link) { n.hidden = false; n.textContent = 'Schon im Browser gespielt? Dann tippe auf „Ich habe schon einen Namen“ und melde dich mit deinem Passwort an.'; return; }
+  if (!link || gateLogin) return;
   if (link.i) { n.hidden = false; n.textContent = link.d ? `${link.i} fordert dich heraus. Such dir einen Namen aus, dann geht es los.` : link.c ? `${link.i} holt dich in seine Crew. Such dir einen Namen aus, dann geht es los.` : `${link.i} hat dich eingeladen.`; }
 }
 let news = false, checked = false, busyNext = false;
+// Wer kein Passwort hat, wird höchstens zweimal erinnert. Auf dem iPhone früh, weil dort nach dem Installieren eine neue Anmeldung kommt
+const pwAsked = () => { try { const a = JSON.parse(localStorage.getItem('sonnengier.pwask') || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+function pwDue() {
+  if (online.hasPassword() || !getName() || location.hostname.endsWith('.github.io')) return false; // auf der alten Adresse fragt umzug.js
+  const a = pwAsked(); return a.length ? a.length < 2 && games >= a[0] + 25 : games >= (IOS ? 1 : 5);
+}
 async function nextUp() { // was auf dem Startbildschirm als Nächstes ansteht
   if (mode !== 'start' || !online || !online.ready() || busyNext) return;
   busyNext = true;
@@ -180,6 +188,12 @@ async function nextUp() { // was auf dem Startbildschirm als Nächstes ansteht
     if (link && link.d) { const d = link.d; dropLink(); busyNext = false; return openDuel(d); }
     if (link && link.c) { const c = link.c; dropLink(); busyNext = false; return openCrew(c); }
     if (link) dropLink();
+    if (pwDue()) {
+      store.set('pwask', JSON.stringify([...pwAsked(), games]));
+      const y = await ask({ t: 'Sichere deinen Namen', p: `Ohne Passwort kommst du nur in ${INAPP ? 'dieser App' : 'diesem Browser'} an „${getName()}“ heran. ${INAPP ? 'Auf einem neuen Handy' : 'In der App auf dem Startbildschirm oder auf einem neuen Handy'} wärst du ausgesperrt.`, yes: 'Passwort festlegen', no: 'Später' });
+      busyNext = false; if (!y) return showMenu();
+      showProfile(); $('ppw').focus(); return;
+    }
     if (!checked) { checked = true; checkNews(); }
   } finally { busyNext = false; }
 }
